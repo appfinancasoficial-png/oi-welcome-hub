@@ -196,9 +196,9 @@ export type DatabaseCategoryBudget = {
   limite: number | string;
 };
 
-export async function getCategoryBudgets(month: string): Promise<DatabaseCategoryBudget[]> {
-  const firstDay = encodeURIComponent(month + "-01");
-  return await authorizedFetch(`orcamentos_categoria?select=id,user_id,categoria,mes,limite&mes=eq.${firstDay}&order=categoria.asc`) as DatabaseCategoryBudget[];
+export async function getCategoryBudgets(month?: string): Promise<DatabaseCategoryBudget[]> {
+  const monthFilter = month ? `&mes=eq.${encodeURIComponent(month + "-01")}` : "";
+  return await authorizedFetch(`orcamentos_categoria?select=id,user_id,categoria,mes,limite${monthFilter}&order=mes.desc,categoria.asc`) as DatabaseCategoryBudget[];
 }
 
 export async function upsertCategoryBudget(input: { categoria: string; mes: string; limite: number }, userId: string): Promise<DatabaseCategoryBudget> {
