@@ -60,6 +60,10 @@ function Dashboard() {
   const [investmentCategory, setInvestmentCategory] = useState("Renda fixa");
   const [investmentAmount, setInvestmentAmount] = useState("");
   const [investmentCurrentValue, setInvestmentCurrentValue] = useState("");
+  const [simulationInitial, setSimulationInitial] = useState("1000");
+  const [simulationMonthly, setSimulationMonthly] = useState("200");
+  const [simulationAnnualRate, setSimulationAnnualRate] = useState("10");
+  const [simulationMonths, setSimulationMonths] = useState("12");
   const [assetsLoaded, setAssetsLoaded] = useState(false);
   const [netWorthSnapshots, setNetWorthSnapshots] = useState<NetWorthSnapshot[]>([]);
   const [netWorthSnapshotsLoaded, setNetWorthSnapshotsLoaded] = useState(false);
@@ -262,6 +266,22 @@ function Dashboard() {
     ...item,
     monthLabel: new Date(Number(item.month.slice(0, 4)), Number(item.month.slice(5, 7)) - 1, 1).toLocaleDateString("pt-BR", { month: "short", year: "2-digit" }).replace(".", ""),
   })), [investmentSnapshots]);
+  const investmentSimulation = useMemo(() => {
+    const initial = Math.max(0, Number(simulationInitial) || 0);
+    const monthly = Math.max(0, Number(simulationMonthly) || 0);
+    const annualRate = Math.max(0, Number(simulationAnnualRate) || 0);
+    const months = Math.min(360, Math.max(1, Math.floor(Number(simulationMonths) || 1)));
+    const monthlyRate = Math.pow(1 + annualRate / 100, 1 / 12) - 1;
+    let balance = initial;
+    const points = [{ month: "Hoje", balance, contributed: initial, earnings: 0 }];
+    for (let month = 1; month <= months; month += 1) {
+      balance = balance * (1 + monthlyRate) + monthly;
+      const contributed = initial + monthly * month;
+      points.push({ month: String(month), balance, contributed, earnings: balance - contributed });
+    }
+    const invested = initial + monthly * months;
+    return { points, months, invested, balance, earnings: balance - invested, monthlyRate };
+  }, [simulationInitial, simulationMonthly, simulationAnnualRate, simulationMonths]);
   const monthItems = items.filter(x => x.date.slice(0, 7) === currentMonth);
   const income = monthItems.filter(x => x.kind === "entrada").reduce((s, x) => s + x.amount, 0);
   const expenses = monthItems.filter(x => x.kind === "saída").reduce((s, x) => s + x.amount, 0);
@@ -736,6 +756,22 @@ function Dashboard() {
                 {!investmentSnapshotsLoaded || investmentHistoryData.length === 0 ? <p className="empty-state">A rentabilidade histórica começará a aparecer após o primeiro registro mensal.</p> : <div className="investment-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={investmentHistoryData} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="monthLabel" tick={{ fontSize: 10 }}/><YAxis tick={{ fontSize: 9 }} tickFormatter={(value) => `${Number(value).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}/><Tooltip formatter={(value) => `${Number(value).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`}/><Bar dataKey="returnPercent" name="Rentabilidade" fill="#07966d" radius={[5, 5, 0, 0]}/></BarChart></ResponsiveContainer></div>}
               </section>
             </div>
+            <section className="investment-simulator">
+              <div className="investment-chart-heading"><h4>Simulador de investimentos</h4><p>Projete o crescimento do seu dinheiro com juros compostos e aportes mensais</p></div>
+              <div className="investment-simulator-fields">
+                <label>Valor inicial (R$)<input type="number" min="0" step="0.01" value={simulationInitial} onChange={e=>setSimulationInitial(e.target.value)}/></label>
+                <label>Aporte mensal (R$)<input type="number" min="0" step="0.01" value={simulationMonthly} onChange={e=>setSimulationMonthly(e.target.value)}/></label>
+                <label>Rentabilidade anual (%)<input type="number" min="0" max="1000" step="0.1" value={simulationAnnualRate} onChange={e=>setSimulationAnnualRate(e.target.value)}/></label>
+                <label>Prazo (meses)<input type="number" min="1" max="360" step="1" value={simulationMonths} onChange={e=>setSimulationMonths(e.target.value)}/></label>
+              </div>
+              <div className="investment-simulation-summary">
+                <div><small>Total aplicado</small><b>{money(investmentSimulation.invested)}</b></div>
+                <div><small>Rendimento estimado</small><b className="investment-positive">{money(investmentSimulation.earnings)}</b></div>
+                <div><small>Patrimônio projetado</small><b>{money(investmentSimulation.balance)}</b></div>
+              </div>
+              <div className="investment-chart investment-simulation-chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={investmentSimulation.points} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="month" tick={{ fontSize: 9 }} interval="preserveStartEnd" tickFormatter={(value) => value === "Hoje" ? value : `Mês ${value}`}/><YAxis tick={{ fontSize: 9 }} tickFormatter={(value) => `R$ ${Number(value).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}`}/><Tooltip labelFormatter={(value) => value === "Hoje" ? "Hoje" : `Após ${value} meses`} formatter={(value, name) => [money(Number(value)), name === "balance" ? "Saldo projetado" : name === "contributed" ? "Total aplicado" : "Rendimento"]}/><Area type="monotone" dataKey="balance" name="Saldo projetado" stroke="#07966d" fill="#bde8d4" fillOpacity={0.55}/><Area type="monotone" dataKey="contributed" name="Total aplicado" stroke="#8a9b90" fill="#dfe9e3" fillOpacity={0.4}/></AreaChart></ResponsiveContainer></div>
+              <p className="investment-simulator-note">Simulação ilustrativa: considera taxa anual efetiva convertida em taxa mensal, aportes no fim de cada mês e reinvestimento dos rendimentos. Não inclui impostos, taxas, inflação ou oscilações de mercado. Rentabilidade futura não é garantida.</p>
+            </section>
             <form className="investment-form" onSubmit={addInvestment}>
               <h4>Cadastrar aplicação</h4>
               <div className="investment-form-grid">
