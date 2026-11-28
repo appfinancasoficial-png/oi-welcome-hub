@@ -1,5 +1,5 @@
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const SUPABASE_KEY = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY) as string | undefined;
+const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || "https://ukoramtmgkkdfkzqevib.supabase.co") as string;
+const SUPABASE_KEY = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_WuDZOuSVG87A8RYGQ0u8fw_GZv5A0GA") as string;
 const SESSION_KEY = "conta-clara-auth-session";
 
 export type AuthSession = {
@@ -20,9 +20,6 @@ export type DatabaseTransaction = {
 };
 
 function config() {
-  if (!SUPABASE_URL || !SUPABASE_KEY) {
-    throw new Error("A conexão com o Supabase ainda não foi configurada. Confira VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY nas variáveis do projeto.");
-  }
   return { url: SUPABASE_URL.replace(/\/$/, ""), key: SUPABASE_KEY };
 }
 
