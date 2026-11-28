@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { AuthScreen } from "@/components/AuthScreen";
-import { getTransactions, insertTransaction, removeTransaction, restoreSession, signOut, updateAccount, updateTransaction, type AuthSession, type DatabaseTransaction } from "@/lib/supabase-rest";
+import { getTransactions, insertTransaction, removeTransaction, restoreSession, signOut, updateAccount, updateTransaction, getGoals, insertGoals, insertGoal, updateGoal, removeGoal, type AuthSession, type DatabaseTransaction, type DatabaseGoal } from "@/lib/supabase-rest";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, ChartNoAxesCombined, ChevronDown, CreditCard, Filter, Home, LogOut, Menu, Pencil, Plus, Search, Settings, Trash2, Wallet, X } from "lucide-react";
 
@@ -15,6 +15,8 @@ const dateLabel = (s: string) => new Date(s + "T12:00:00").toLocaleDateString("p
 const localDateInput = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 function fromDatabase(row: DatabaseTransaction): Tx { return { id: row.id, description: row.descricao, category: row.categoria || "Outros", date: row.data, amount: Number(row.valor), kind: row.tipo === "entrada" ? "entrada" : "saída" }; }
 function toDatabase(tx: Omit<Tx, "id">) { return { descricao: tx.description, valor: tx.amount, tipo: tx.kind === "entrada" ? "entrada" as const : "saida" as const, categoria: tx.category, data: tx.date }; }
+function fromGoal(row: DatabaseGoal): Goal { return { id: row.id, name: row.nome, target: Number(row.valor_objetivo), saved: Number(row.valor_guardado), deadline: row.prazo || "" }; }
+function goalSignature(goal: Goal) { return JSON.stringify([goal.name.trim().toLocaleLowerCase("pt-BR"), Number(goal.target), Number(goal.saved), goal.deadline || ""]); }
 
 function Dashboard() {
   const [items, setItems] = useState<Tx[]>([]);
@@ -48,7 +50,50 @@ function Dashboard() {
   useEffect(() => { if (!session) return; setAccountName(String(session.user.user_metadata?.["full_name"] || "")); }, [session?.user.id]);
   useEffect(() => { if (!session) return; const saved = window.localStorage.getItem(`conta-clara-budget:${session.user.id}`); const parsed = saved === null ? 4200 : Number(saved); setBudget(Number.isFinite(parsed) && parsed > 0 ? parsed : 4200); setBudgetLoaded(true); }, [session?.user.id]);
   useEffect(() => { if (session && budgetLoaded) window.localStorage.setItem(`conta-clara-budget:${session.user.id}`, String(budget)); }, [budget, budgetLoaded, session?.user.id]);
-  useEffect(() => { if (!session) return; setGoalsLoaded(false); try { const raw = window.localStorage.getItem(`conta-clara-goals:${session.user.id}`); const parsed = raw ? JSON.parse(raw) as Goal[] : []; setGoals(Array.isArray(parsed) ? parsed.filter(g => g && typeof g.id === "string" && typeof g.name === "string" && Number.isFinite(g.target) && Number.isFinite(g.saved)) : []); } catch { setGoals([]); } setGoalsLoaded(true); }, [session?.user.id]);
+  useEffect(() => {
+    if (!session) return;
+    let active = true;
+    setGoalsLoaded(false);
+    const storageKey = `conta-clara-goals:${session.user.id}`;
+    let localGoals: Goal[] = [];
+    try {
+      const raw = window.localStorage.getItem(storageKey);
+      const parsed = raw ? JSON.parse(raw) as Goal[] : [];
+      localGoals = Array.isArray(parsed) ? parsed.filter(g => g && typeof g.id === "string" && typeof g.name === "string" && Number.isFinite(g.target) && Number.isFinite(g.saved)) : [];
+    } catch { localGoals = []; }
+    setGoals(localGoals);
+    const syncGoals = async () => {
+      try {
+        let remoteRows = await getGoals();
+        let remoteGoals = remoteRows.map(fromGoal);
+        const remoteIds = new Set(remoteGoals.map(goal => goal.id));
+        const signatures = new Map<string, number>();
+        remoteGoals.forEach(goal => signatures.set(goalSignature(goal), (signatures.get(goalSignature(goal)) || 0) + 1));
+        const pending = localGoals.filter(goal => {
+          if (remoteIds.has(goal.id)) return false;
+          const signature = goalSignature(goal);
+          const matches = signatures.get(signature) || 0;
+          if (matches > 0) { signatures.set(signature, matches - 1); return false; }
+          return true;
+        });
+        if (pending.length > 0) {
+          await insertGoals(pending.map(goal => ({ nome: goal.name, valor_objetivo: goal.target, valor_guardado: goal.saved, prazo: goal.deadline || null })), session.user.id);
+          remoteRows = await getGoals();
+          remoteGoals = remoteRows.map(fromGoal);
+        }
+        if (active) { setGoals(remoteGoals); setCloudError(""); }
+      } catch (error) {
+        if (active) {
+          setGoals(localGoals);
+          setCloudError(error instanceof Error ? error.message : "Não foi possível sincronizar suas metas.");
+        }
+      } finally {
+        if (active) setGoalsLoaded(true);
+      }
+    };
+    void syncGoals();
+    return () => { active = false; };
+  }, [session?.user.id]);
   useEffect(() => { if (session && goalsLoaded) window.localStorage.setItem(`conta-clara-goals:${session.user.id}`, JSON.stringify(goals)); }, [goals, goalsLoaded, session?.user.id]);
   const [kind, setKind] = useState<Kind>("saída");
   const [description, setDescription] = useState("");
@@ -79,9 +124,33 @@ function Dashboard() {
   const budgetColor = budgetStatus === "danger" ? "#d95b52" : budgetStatus === "warning" ? "#e3a23b" : "#07966d";
   const visible = useMemo(() => items.filter(x => filter === "todas" || x.kind === filter).filter(x => categoryFilter === "todas" || x.category === categoryFilter).filter(x => !dateFrom || x.date >= dateFrom).filter(x => !dateTo || x.date <= dateTo).filter(x => (x.description + x.category).toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"))).sort((a,b) => b.date.localeCompare(a.date)), [items, filter, categoryFilter, dateFrom, dateTo, query]);
   const categoryExpenses = useMemo(() => { const totals = new Map<string, number>(); monthItems.filter(x => x.kind === "saída").forEach(x => totals.set(x.category, (totals.get(x.category) || 0) + x.amount)); return Array.from(totals, ([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value); }, [items, currentMonth]);
-  function addGoal(e: FormEvent) { e.preventDefault(); const target = Number(goalTarget.replace(",", ".")); const saved = Number(goalSaved.replace(",", ".")); if (!goalName.trim() || !Number.isFinite(target) || target <= 0 || !Number.isFinite(saved) || saved < 0) return; setGoals(current => [...current, { id: `${Date.now()}`, name: goalName.trim(), target, saved: Math.min(saved, target), deadline: goalDeadline }]); setGoalName(""); setGoalTarget(""); setGoalSaved("0"); setGoalDeadline(""); }
+  async function addGoal(e: FormEvent) {
+    e.preventDefault();
+    const target = Number(goalTarget.replace(",", "."));
+    const saved = Number(goalSaved.replace(",", "."));
+    if (!session || !goalName.trim() || !Number.isFinite(target) || target <= 0 || !Number.isFinite(saved) || saved < 0) return;
+    try {
+      const row = await insertGoal({ nome: goalName.trim(), valor_objetivo: target, valor_guardado: Math.min(saved, target), prazo: goalDeadline || null }, session.user.id);
+      setGoals(current => [...current, fromGoal(row)]);
+      setCloudError("");
+      setGoalName(""); setGoalTarget(""); setGoalSaved("0"); setGoalDeadline("");
+    } catch (error) {
+      setCloudError(error instanceof Error ? error.message : "Não foi possível salvar a meta.");
+    }
+  }
   function updateGoalSaved(id: string, value: number) { setGoals(current => current.map(goal => goal.id === id ? { ...goal, saved: Math.min(goal.target, Math.max(0, Number.isFinite(value) ? value : 0)) } : goal)); }
-  function deleteGoal(id: string) { if (confirm("Deseja excluir esta meta?")) setGoals(current => current.filter(goal => goal.id !== id)); }
+  async function saveGoalSaved(id: string, value: number) {
+    try { await updateGoal(id, value); setCloudError(""); }
+    catch (error) { setCloudError(error instanceof Error ? error.message : "Não foi possível atualizar o valor da meta."); }
+  }
+  async function deleteGoal(id: string) {
+    if (!confirm("Deseja excluir esta meta?")) return;
+    try {
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) await removeGoal(id);
+      setGoals(current => current.filter(goal => goal.id !== id));
+      setCloudError("");
+    } catch (error) { setCloudError(error instanceof Error ? error.message : "Não foi possível excluir a meta."); }
+  }
   async function loadCloudTransactions() { const rows = await getTransactions(); setItems(rows.map(fromDatabase)); }
   async function onAuthenticated() { const current = await restoreSession(); setSession(current); if (current) { await loadCloudTransactions(); } setAuthLoading(false); }
   async function handleLogout() { await signOut(); setSession(null); setItems([]); setCloudError(""); }
@@ -130,11 +199,11 @@ function Dashboard() {
                 <div className="goal-card-heading"><div><b>{goal.name}</b><small>{goal.deadline ? `Prazo: ${new Date(goal.deadline + "T12:00:00").toLocaleDateString("pt-BR")}` : "Sem prazo definido"}</small></div><button type="button" className="goal-delete" onClick={()=>deleteGoal(goal.id)} aria-label={`Excluir meta ${goal.name}`}><Trash2 size={16}/></button></div>
                 <div className="goal-amounts"><strong>{money(goal.saved)}</strong><span>de {money(goal.target)}</span><b>{progress}%</b></div>
                 <div className="progress-track goal-progress"><div style={{width:`${progress}%`}}/></div>
-                <label className="goal-saved-label">Valor acumulado (R$)<input aria-label={`Valor acumulado em ${goal.name}`} type="number" min="0" max={goal.target} step="0.01" value={goal.saved} onChange={e=>updateGoalSaved(goal.id, Number(e.target.value))}/></label>
+                <label className="goal-saved-label">Valor acumulado (R$)<input aria-label={`Valor acumulado em ${goal.name}`} type="number" min="0" max={goal.target} step="0.01" value={goal.saved} onChange={e=>updateGoalSaved(goal.id, Number(e.target.value))}/></label><button type="button" className="secondary-button" onClick={()=>void saveGoalSaved(goal.id, goal.saved)}>Salvar valor</button>
                 {progress >= 100 && <p className="goal-complete">Meta alcançada! Parabéns pelo resultado.</p>}
               </article>; })}
             </div>
-            <p className="goals-storage-note">As metas ficam salvas neste navegador e neste dispositivo, vinculadas à sua conta. A sincronização entre dispositivos ainda não está habilitada.</p>
+            <p className="goals-storage-note">Suas metas são sincronizadas com sua conta na nuvem e ficam disponíveis nos dispositivos em que você entrar.</p>
           </div>
         </section>
         <section className="panel settings-panel" id="configuracoes"><div className="transactions-heading"><div><h3>Configurações da conta</h3><p>Informações e acesso da sua Conta Clara</p></div><Settings size={20}/></div><div className="settings-content">
