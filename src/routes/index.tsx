@@ -44,9 +44,11 @@ function MarketingLanding({ onEnter }: { onEnter: () => void }) {
   <footer className="marketing-footer"><b>◈ conta<span>clara</span></b><p>Seu dinheiro mais organizado. Seu futuro mais claro.</p><small>© {new Date().getFullYear()} Conta Clara. Todos os direitos reservados.</small></footer>
  </main>;
 }
-\nfunction Dashboard() {
+
+function Dashboard() {
   const [items, setItems] = useState<Tx[]>([]);
-  const [session, setSession] = useState<AuthSession | null>(null);\n  const [showAuth, setShowAuth] = useState(false);
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [showAuth, setShowAuth] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const [cloudError, setCloudError] = useState("");
   const [query, setQuery] = useState("");
@@ -954,7 +956,8 @@ function MarketingLanding({ onEnter }: { onEnter: () => void }) {
   function openNew(k: Kind = "saída") { setEditing(null); setKind(k); setDescription(""); setAmount(""); setCategory(k === "entrada" ? "Renda" : "Alimentação"); setDate(localDateInput()); setModal(true); }
   function edit(x: Tx) { setEditing(x); setKind(x.kind); setDescription(x.description); setAmount(String(x.amount)); setCategory(x.category); setDate(x.date); setModal(true); }
   async function save(e: FormEvent) { e.preventDefault(); const n = Number(amount.replace(",", ".")); if (!description.trim() || !Number.isFinite(n) || n <= 0) return; const tx: Tx = { id: editing?.id ?? "", description: description.trim(), category, date, amount: n, kind }; try { setCloudError(""); await saveTransaction(tx); setModal(false); } catch (error) { setCloudError(error instanceof Error ? error.message : "Não foi possível salvar."); } }
-  function exportCsv() { const csv = ["Descrição,Categoria,Data,Tipo,Valor", ...visible.map(x => [x.description,x.category,x.date,x.kind,x.amount].map(v => '"' + String(v).replaceAll('"','""') + '"').join(","))].join("\n"); const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], {type:"text/csv;charset=utf-8;"})); const a = document.createElement("a"); a.href=url; a.download="transacoes-conta-clara.csv"; a.click(); URL.revokeObjectURL(url); }
+  function exportCsv() { const csv = ["Descrição,Categoria,Data,Tipo,Valor", ...visible.map(x => [x.description,x.category,x.date,x.kind,x.amount].map(v => '"' + String(v).replaceAll('"','""') + '"').join(","))].join("
+"); const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], {type:"text/csv;charset=utf-8;"})); const a = document.createElement("a"); a.href=url; a.download="transacoes-conta-clara.csv"; a.click(); URL.revokeObjectURL(url); }
   function printReport() { setNotificationsOpen(false); window.setTimeout(() => window.print(), 100); }
   function exportBackup() {
     const backup = { app: "Conta Clara", version: 1, exportedAt: new Date().toISOString(), data: { transactions: items, goals, recurringTransactions: recurringItems, budget } };
@@ -1016,7 +1019,9 @@ function MarketingLanding({ onEnter }: { onEnter: () => void }) {
     } finally { setBackupBusy(false); }
   }
   async function deleteTx(id: string) { try { setCloudError(""); await removeTransaction(id); await loadCloudTransactions(); } catch (error) { setCloudError(error instanceof Error ? error.message : "Não foi possível excluir."); } }
-  if (authLoading) return <main className="auth-page"><div className="auth-loading">Carregando sua Conta Clara...</div></main>;\n  if (!session && !showAuth) return <MarketingLanding onEnter={() => setShowAuth(true)} />;\n  if (!session) return <div className="marketing-auth-shell"><button className="marketing-back" onClick={() => setShowAuth(false)}>← Voltar para a página inicial</button><AuthScreen onAuthenticated={() => { void onAuthenticated().catch(error => { setCloudError(error instanceof Error ? error.message : "Não foi possível carregar sua conta."); }); }} /></div>;
+  if (authLoading) return <main className="auth-page"><div className="auth-loading">Carregando sua Conta Clara...</div></main>;
+  if (!session && !showAuth) return <MarketingLanding onEnter={() => setShowAuth(true)} />;
+  if (!session) return <div className="marketing-auth-shell"><button className="marketing-back" onClick={() => setShowAuth(false)}>← Voltar para a página inicial</button><AuthScreen onAuthenticated={() => { void onAuthenticated().catch(error => { setCloudError(error instanceof Error ? error.message : "Não foi possível carregar sua conta."); }); }} /></div>;
   return <div className="finance-app">
     {mobile && <button className="mobile-scrim" aria-label="Fechar menu" onClick={() => setMobile(false)} />}
     <aside className={`sidebar ${mobile ? "sidebar-open" : ""}`}>
