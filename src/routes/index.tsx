@@ -66,6 +66,8 @@ function Dashboard() {
   const [incomeProjectionMonthly, setIncomeProjectionMonthly] = useState("300");
   const [incomeProjectionRate, setIncomeProjectionRate] = useState("8");
   const [incomeProjectionMonths, setIncomeProjectionMonths] = useState("60");
+  const [passiveIncomeGoal, setPassiveIncomeGoal] = useState("3000");
+  const [passiveIncomeGoalLoaded, setPassiveIncomeGoalLoaded] = useState(false);
   const [investmentName, setInvestmentName] = useState("");
   const [investmentInstitution, setInvestmentInstitution] = useState("");
   const [investmentCategory, setInvestmentCategory] = useState("Renda fixa");
@@ -224,6 +226,17 @@ function Dashboard() {
   useEffect(() => { if (session && investmentsLoaded) window.localStorage.setItem(`conta-clara-investments:${session.user.id}`, JSON.stringify(investments)); }, [investments, investmentsLoaded, session?.user.id]);
   useEffect(() => {
     if (!session) return;
+    setPassiveIncomeGoalLoaded(false);
+    const saved = window.localStorage.getItem(`conta-clara-passive-income-goal:${session.user.id}`);
+    const parsed = saved === null ? 3000 : Number(saved);
+    setPassiveIncomeGoal(Number.isFinite(parsed) && parsed > 0 ? String(parsed) : "3000");
+    setPassiveIncomeGoalLoaded(true);
+  }, [session?.user.id]);
+  useEffect(() => {
+    if (session && passiveIncomeGoalLoaded) window.localStorage.setItem(`conta-clara-passive-income-goal:${session.user.id}`, passiveIncomeGoal);
+  }, [passiveIncomeGoal, passiveIncomeGoalLoaded, session?.user.id]);
+  useEffect(() => {
+    if (!session) return;
     setInvestmentIncomesLoaded(false);
     try {
       const raw = window.localStorage.getItem(`conta-clara-investment-incomes:${session.user.id}`);
@@ -313,6 +326,16 @@ function Dashboard() {
     const contributed = initial + monthly * months;
     return { initial, monthly, annualRate, months, balance, contributed, earnings: balance - contributed, estimatedMonthlyIncome: balance * annualRate / 1200, points };
   }, [investments, incomeProjectionMonthly, incomeProjectionRate, incomeProjectionMonths]);
+  const passiveIncomeGoalProgress = useMemo(() => {
+    const target = Math.max(0, Number(passiveIncomeGoal) || 0);
+    const annualRate = Math.max(0, Number(incomeProjectionRate) || 0);
+    const currentPortfolio = investments.reduce((sum, item) => sum + item.currentValue, 0);
+    const projectedMonthly = investmentIncomeProjection.estimatedMonthlyIncome;
+    const currentMonthly = currentPortfolio * annualRate / 1200;
+    const requiredPortfolio = annualRate > 0 ? target * 1200 / annualRate : 0;
+    const progress = target > 0 ? Math.min(100, currentMonthly / target * 100) : 0;
+    return { target, currentPortfolio, currentMonthly, projectedMonthly, requiredPortfolio, progress, remainingCapital: Math.max(0, requiredPortfolio - currentPortfolio), remainingIncome: Math.max(0, target - currentMonthly) };
+  }, [passiveIncomeGoal, incomeProjectionRate, investments, investmentIncomeProjection.estimatedMonthlyIncome]);
   const investmentHistoryData = useMemo(() => investmentSnapshots.slice(-6).map(item => ({
     ...item,
     monthLabel: new Date(Number(item.month.slice(0, 4)), Number(item.month.slice(5, 7)) - 1, 1).toLocaleDateString("pt-BR", { month: "short", year: "2-digit" }).replace(".", ""),
@@ -905,6 +928,18 @@ function Dashboard() {
                 <label>Prazo (meses)<input type="number" min="1" max="360" step="1" value={incomeProjectionMonths} onChange={e=>setIncomeProjectionMonths(e.target.value)}/></label>
               </div>
               <div className="investment-income-projection-chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={investmentIncomeProjection.points} margin={{top:8,right:8,left:4,bottom:0}}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="period" tick={{fontSize:10}}/><YAxis tick={{fontSize:9}} tickFormatter={value=>`R$ ${Number(value).toLocaleString("pt-BR",{maximumFractionDigits:0})}`}/><Tooltip formatter={value=>money(Number(value))}/><Area type="monotone" dataKey="balance" name="Patrimônio projetado" stroke="#07966d" fill="#bde8d4" fillOpacity={0.55}/></AreaChart></ResponsiveContainer></div>
+              <div className="passive-income-goal">
+                <div className="investment-chart-heading"><h4>Minha meta de renda passiva</h4><p>Defina quanto deseja receber por mês e acompanhe a distância até esse objetivo.</p></div>
+                <label>Renda mensal desejada (R$)<input type="number" min="1" step="0.01" value={passiveIncomeGoal} onChange={e=>setPassiveIncomeGoal(e.target.value)} placeholder="Ex.: 3000"/></label>
+                <div className="passive-income-goal-stats">
+                  <div><small>Renda estimada hoje</small><b>{money(passiveIncomeGoalProgress.currentMonthly)}</b></div>
+                  <div><small>Meta mensal</small><b>{money(passiveIncomeGoalProgress.target)}</b></div>
+                  <div><small>Renda estimada no prazo</small><b>{money(passiveIncomeGoalProgress.projectedMonthly)}</b></div>
+                </div>
+                <div className="passive-income-progress-track" role="progressbar" aria-label="Progresso da meta de renda passiva" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(passiveIncomeGoalProgress.progress)}><div style={{width:`${passiveIncomeGoalProgress.progress}%`}}/></div>
+                <p className="passive-income-progress-label">{passiveIncomeGoalProgress.progress.toFixed(1).replace(".",",")}% da meta estimada com a carteira atual</p>
+                {Number(incomeProjectionRate)>0 ? <p className="passive-income-goal-detail">Para atingir essa renda com a taxa anual informada, o patrimônio estimado necessário é <strong>{money(passiveIncomeGoalProgress.requiredPortfolio)}</strong>. Ainda faltariam aproximadamente <strong>{money(passiveIncomeGoalProgress.remainingCapital)}</strong> em patrimônio, ou <strong>{money(passiveIncomeGoalProgress.remainingIncome)}</strong> por mês de renda estimada.</p> : <p className="passive-income-goal-detail">Informe uma taxa anual maior que zero para calcular o patrimônio necessário para sua meta.</p>}
+              </div>
               <div className="investment-income-projection-result"><span>Total estimado em aportes e carteira atual: <b>{money(investmentIncomeProjection.contributed)}</b></span><span>Rendimento projetado: <b>{money(investmentIncomeProjection.earnings)}</b></span><span>Renda mensal calculada pela taxa anual informada: <b>{money(investmentIncomeProjection.estimatedMonthlyIncome)}</b></span></div>
               <p className="investment-simulator-note">A carteira atual é calculada automaticamente com os valores atuais dos investimentos cadastrados. A projeção supõe reinvestimento, aportes no fim de cada mês e taxa constante. A renda mensal é uma estimativa simples (patrimônio projetado × taxa anual ÷ 12), não uma promessa de dividendos ou pagamentos. Não considera impostos, taxas, inflação, oscilações, vacância ou mudanças na distribuição. A taxa é hipotética e editável.</p>
             </section>
