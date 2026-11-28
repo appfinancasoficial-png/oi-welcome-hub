@@ -148,3 +148,26 @@
 .recurring-delete{color:#a34432}
 .recurring-footnote{margin:15px 0 0;color:#98a59e;font-size:9px;line-height:1.6}
 @media(max-width:650px){.recurring-content{padding-inline:15px}.recurring-grid{grid-template-columns:1fr}.recurring-card-main{align-items:flex-start}.recurring-actions{flex-wrap:wrap}.recurring-actions .secondary-button{flex:1}}
+
+
+/* Central de notificações e alertas financeiros */
+.topbar{position:relative}
+.notification-trigger{position:relative}
+.notification-count{position:absolute;top:-5px;right:-5px;display:grid;min-width:17px;height:17px;padding:0 4px;place-items:center;border:2px solid #fff;border-radius:20px;background:#d95b52;color:#fff;font-size:8px;font-weight:800;line-height:1}
+.notification-popover{position:absolute;z-index:20;top:66px;right:20px;width:min(370px,calc(100vw - 32px));max-height:min(520px,calc(100vh - 100px));overflow:auto;border:1px solid #e7eee9;border-radius:14px;background:#fff;box-shadow:0 16px 45px #1b35251c}
+.notification-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 17px;border-bottom:1px solid #eef2ef}
+.notification-heading b,.notification-heading small{display:block}
+.notification-heading b{color:#263a30;font-size:13px}
+.notification-heading small{margin-top:4px;color:#89968f;font-size:10px}
+.notification-close{display:grid;width:30px;height:30px;place-items:center;border:0;border-radius:8px;background:#f5f8f6;color:#64746b}
+.notification-list{display:grid;gap:0}
+.notification-item{display:flex;gap:11px;padding:14px 17px;border-bottom:1px solid #f0f3f1}
+.notification-dot{flex:none;width:8px;height:8px;margin-top:4px;border-radius:50%;background:#7b9a89}
+.notification-danger .notification-dot{background:#d95b52}
+.notification-warning .notification-dot{background:#e3a23b}
+.notification-info .notification-dot{background:#3987bb}
+.notification-item b{display:block;color:#34463d;font-size:11px}
+.notification-item p{margin:4px 0 0;color:#829087;font-size:10px;line-height:1.5}
+.notification-empty{padding:20px 17px;color:#829087;font-size:11px;text-align:center}
+.notification-footnote{margin:0;padding:11px 17px;background:#f8fbf9;color:#96a29b;font-size:9px;line-height:1.5}
+@media(max-width:650px){.notification-popover{top:62px;right:12px}}
