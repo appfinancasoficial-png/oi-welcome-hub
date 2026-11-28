@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { AuthScreen } from "@/components/AuthScreen";
 import { getTransactions, insertTransaction, removeTransaction, restoreSession, signOut, updateAccount, updateTransaction, getGoals, insertGoals, insertGoal, updateGoal, removeGoal, getRecurringTransactions, insertRecurringTransaction, updateRecurringTransaction, removeRecurringTransaction, processRecurringTransactions, getCategoryBudgets, upsertCategoryBudget, removeCategoryBudget, getUserFinancialData, saveUserFinancialData, type AuthSession, type DatabaseTransaction, type DatabaseGoal, type DatabaseRecurringTransaction, type DatabaseCategoryBudget } from "@/lib/supabase-rest";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, ChartNoAxesCombined, ChevronDown, CreditCard, Filter, Home, LogOut, Menu, Pencil, Plus, Printer, Search, Settings, Trash2, Wallet, X } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ArrowRight, Bell, CalendarDays, ChartNoAxesCombined, Check, ChevronDown, CreditCard, Filter, Home, LogOut, Menu, Pencil, Plus, Printer, Search, Settings, ShieldCheck, Sparkles, Target, TrendingUp, Wallet, X } from "lucide-react";
 
 export const Route = createFileRoute("/")({ component: Dashboard });
 type Kind = "entrada" | "saída";
@@ -27,9 +27,26 @@ function fromRecurring(row: DatabaseRecurringTransaction): RecurringTransaction 
 function fromGoal(row: DatabaseGoal): Goal { return { id: row.id, name: row.nome, target: Number(row.valor_objetivo), saved: Number(row.valor_guardado), deadline: row.prazo || "" }; }
 function goalSignature(goal: Goal) { return JSON.stringify([goal.name.trim().toLocaleLowerCase("pt-BR"), Number(goal.target), Number(goal.saved), goal.deadline || ""]); }
 
-function Dashboard() {
+
+function MarketingLanding({ onEnter }: { onEnter: () => void }) {
+ const features=[{icon:Wallet,title:"Tudo em um só lugar",text:"Acompanhe receitas, despesas e saldo com clareza."},{icon:Target,title:"Metas e orçamentos",text:"Defina limites por categoria e acompanhe seus objetivos."},{icon:TrendingUp,title:"Seu futuro financeiro",text:"Visualize investimentos, patrimônio e projeções."},{icon:ShieldCheck,title:"Privacidade e segurança",text:"Seus dados financeiros ficam separados por usuário."}];
+ const modules=["Visão geral e movimentações","Orçamentos por categoria","Metas, dívidas e planejamento","Investimentos e renda passiva","Patrimônio e aposentadoria","Relatórios e gráficos"];
+ return <main className="marketing-page">
+  <header className="marketing-nav"><a className="marketing-brand" href="#inicio"><span className="marketing-brand-icon"><Wallet size={22}/></span><span>conta<span>clara</span><small>FINANÇAS COM CLAREZA</small></span></a><nav><a href="#beneficios">Benefícios</a><a href="#recursos">Recursos</a><a href="#passos">Como funciona</a></nav><button className="marketing-login" onClick={onEnter}>Entrar no app <ArrowRight size={16}/></button></header>
+  <section className="marketing-hero" id="inicio"><div className="marketing-copy"><div className="marketing-pill"><Sparkles size={14}/> SUA VIDA FINANCEIRA, MAIS LEVE</div><h1>Seu dinheiro merece<br/><span>um plano claro.</span></h1><p>Organize suas finanças, acompanhe suas metas e enxergue novas possibilidades para o seu futuro. Tudo em um só lugar.</p><div className="marketing-actions"><button className="marketing-cta" onClick={onEnter}>Começar teste grátis de 7 dias <ArrowRight size={18}/></button><button className="marketing-secondary" onClick={onEnter}>Já tenho uma conta</button></div><div className="marketing-trust"><span><Check size={15}/> Fácil de usar</span><span><Check size={15}/> Visão completa</span><span><Check size={15}/> Acesso online</span></div></div>
+   <div className="marketing-visual"><div className="marketing-orbit"/><div className="mock-card"><div className="mock-head"><b><i/> Conta Clara</b><span>CC</span></div><small>VISÃO GERAL</small><h3>Seu dinheiro em foco</h3><div className="mock-balance"><small>Saldo disponível</small><strong>R$ 8.450,00</strong><span>↗ 12,8% neste mês</span></div><div className="mock-stats"><div><small>Receitas</small><b>R$ 5.800</b></div><div><small>Despesas</small><b>R$ 2.350</b></div></div><b className="mock-title">Seu progresso</b><div className="mock-bars">{[35,50,43,65,58,82,74].map((n,i)=><i key={i} style={{height:n+"%"}}/>)}</div><div className="mock-months">JUN　 JUL　 AGO　 SET　 OUT　 NOV　 DEZ</div></div><div className="marketing-float float-top"><TrendingUp size={18}/><span><small>Seu planejamento</small><b>Em evolução</b></span></div><div className="marketing-float float-bottom"><Target size={18}/><span><small>Meta financeira</small><b>Você está no caminho!</b></span><strong>78%</strong></div></div>
+   <a className="marketing-scroll" href="#beneficios">DESCUBRA COMO FUNCIONA ↓</a>
+  </section>
+  <section className="marketing-section" id="beneficios"><div className="marketing-heading"><span>MAIS CLAREZA, MENOS COMPLICAÇÃO</span><h2>Assuma o controle.<br/><em>Sem complicar sua rotina.</em></h2><p>Uma visão organizada para entender seu dinheiro hoje e planejar o que vem depois.</p></div><div className="marketing-features">{features.map((f,i)=><article className="marketing-feature" key={f.title} style={{animationDelay:(i*100)+"ms"}}><div><f.icon size={22}/></div><h3>{f.title}</h3><p>{f.text}</p><small>0{i+1}</small></article>)}</div></section>
+  <section className="marketing-resources" id="recursos"><div><span>SEU CENTRO DE COMANDO FINANCEIRO</span><h2>Do dia a dia aos<br/><em>grandes planos.</em></h2><p>Conecte suas escolhas de hoje aos objetivos que importam para você.</p><button className="marketing-cta" onClick={onEnter}>Quero conhecer o app <ArrowRight size={17}/></button></div><div className="marketing-module-list">{modules.map((m,i)=><div key={m}><small>0{i+1}</small><b>{m}</b><Check size={17}/></div>)}</div></section>
+  <section className="marketing-section" id="passos"><div className="marketing-heading"><span>COMECE NO SEU RITMO</span><h2>Organizar pode ser <em>simples.</em></h2></div><div className="marketing-steps"><article><b>01</b><h3>Crie sua conta</h3><p>Entre no Conta Clara e tenha seu espaço financeiro.</p></article><article><b>02</b><h3>Registre sua rotina</h3><p>Adicione movimentações, metas e planejamentos.</p></article><article><b>03</b><h3>Acompanhe sua evolução</h3><p>Use relatórios para tomar decisões melhores.</p></article></div></section>
+  <section className="marketing-final"><Sparkles size={25}/><span>O PRÓXIMO PASSO COMEÇA AGORA</span><h2>Mais clareza para o seu dinheiro.<br/><em>Mais tranquilidade para você.</em></h2><p>Experimente o Conta Clara e comece a organizar seus planos.</p><button className="marketing-cta" onClick={onEnter}>Começar teste grátis de 7 dias <ArrowRight size={18}/></button><small>Experiência gratuita nesta fase. Assinatura mensal planejada para o futuro.</small></section>
+  <footer className="marketing-footer"><b>◈ conta<span>clara</span></b><p>Seu dinheiro mais organizado. Seu futuro mais claro.</p><small>© {new Date().getFullYear()} Conta Clara. Todos os direitos reservados.</small></footer>
+ </main>;
+}
+\nfunction Dashboard() {
   const [items, setItems] = useState<Tx[]>([]);
-  const [session, setSession] = useState<AuthSession | null>(null);
+  const [session, setSession] = useState<AuthSession | null>(null);\n  const [showAuth, setShowAuth] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const [cloudError, setCloudError] = useState("");
   const [query, setQuery] = useState("");
@@ -999,8 +1016,7 @@ function Dashboard() {
     } finally { setBackupBusy(false); }
   }
   async function deleteTx(id: string) { try { setCloudError(""); await removeTransaction(id); await loadCloudTransactions(); } catch (error) { setCloudError(error instanceof Error ? error.message : "Não foi possível excluir."); } }
-  if (authLoading) return <main className="auth-page"><div className="auth-loading">Carregando sua Conta Clara...</div></main>;
-  if (!session) return <AuthScreen onAuthenticated={() => { void onAuthenticated().catch(error => { setCloudError(error instanceof Error ? error.message : "Não foi possível carregar sua conta."); }); }} />;
+  if (authLoading) return <main className="auth-page"><div className="auth-loading">Carregando sua Conta Clara...</div></main>;\n  if (!session && !showAuth) return <MarketingLanding onEnter={() => setShowAuth(true)} />;\n  if (!session) return <div className="marketing-auth-shell"><button className="marketing-back" onClick={() => setShowAuth(false)}>← Voltar para a página inicial</button><AuthScreen onAuthenticated={() => { void onAuthenticated().catch(error => { setCloudError(error instanceof Error ? error.message : "Não foi possível carregar sua conta."); }); }} /></div>;
   return <div className="finance-app">
     {mobile && <button className="mobile-scrim" aria-label="Fechar menu" onClick={() => setMobile(false)} />}
     <aside className={`sidebar ${mobile ? "sidebar-open" : ""}`}>
