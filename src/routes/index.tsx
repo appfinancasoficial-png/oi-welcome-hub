@@ -591,6 +591,7 @@ function Dashboard() {
   const averageDailyExpense = expenses / elapsedDays;
   const projectedMonthlyExpense = averageDailyExpense * daysInCurrentMonth;
   const projectedBudgetDifference = budget - projectedMonthlyExpense;
+  const categoryExpenses = useMemo(() => { const totals = new Map<string, number>(); monthItems.filter(x => x.kind === "saída").forEach(x => totals.set(x.category, (totals.get(x.category) || 0) + x.amount)); return Array.from(totals, ([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value); }, [items, currentMonth]);
   const financialTips = useMemo(() => {
     const tips: { title: string; message: string; tone: "warning" | "success" | "info" }[] = [];
     if (expenses > budget) {
@@ -633,7 +634,7 @@ function Dashboard() {
     const currentYear = new Date().getFullYear();
     const snapshot = retirementProgressSnapshots.find(item => item.year === currentYear);
     const recordedPortfolio = snapshot?.portfolio ?? retirementPlan.currentCapital;
-    const goalPoint = retirementPlan.retirementEvolution.reduce((closest, point) => Math.abs(point.age - currentAge) < Math.abs(closest.age - currentAge) ? point : closest, retirementPlan.retirementEvolution[0]);
+    const goalPoint = retirementPlan.retirementEvolution.reduce((closest, point) => !closest || Math.abs(point.age - currentAge) < Math.abs(closest.age - currentAge) ? point : closest, retirementPlan.retirementEvolution[0]);
     const goal = goalPoint?.inflationAdjustedGoal ?? retirementPlan.requiredCapitalToday;
     return { below: recordedPortfolio < goal, portfolio: recordedPortfolio, goal, difference: Math.abs(goal - recordedPortfolio), age: currentAge };
   }, [retirementProgressLoaded, investmentsLoaded, retirementPlan, retirementProgressSnapshots]);
@@ -675,7 +676,6 @@ function Dashboard() {
     return alerts;
   }, [overBudget, expenses, budget, percent, remainingBudget, recurringItems, categoryBudgets, categoryBudgetsLoaded, items, currentMonth, goals, retirementAnnualGoalStatus]);
   const visible = useMemo(() => items.filter(x => filter === "todas" || x.kind === filter).filter(x => categoryFilter === "todas" || x.category === categoryFilter).filter(x => !dateFrom || x.date >= dateFrom).filter(x => !dateTo || x.date <= dateTo).filter(x => (x.description + x.category).toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"))).sort((a,b) => b.date.localeCompare(a.date)), [items, filter, categoryFilter, dateFrom, dateTo, query]);
-  const categoryExpenses = useMemo(() => { const totals = new Map<string, number>(); monthItems.filter(x => x.kind === "saída").forEach(x => totals.set(x.category, (totals.get(x.category) || 0) + x.amount)); return Array.from(totals, ([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value); }, [items, currentMonth]);
   const expenseCategories = categories.filter(item => item !== "Renda" && item !== "Renda extra");
   const selectedBudgetItems = items.filter(item => item.date.slice(0, 7) === selectedBudgetMonth);
   const categoryBudgetRows = expenseCategories.map(name => {
@@ -694,7 +694,7 @@ function Dashboard() {
     ...investmentIncomes.map(item => ({ date: item.date, title: investments.find(investment => investment.id === item.investmentId)?.name || "Investimento", amount: item.amount, kind: "rendimento" as const, source: item.kind === "dividendo" ? "Dividendo recebido" : item.kind === "juros" ? "Juros recebidos" : "Rendimento recebido" })),
   ].filter(event => event.date.slice(0, 7) === calendarMonth).sort((a, b) => a.date.localeCompare(b.date)), [items, recurringItems, goals, investments, investmentIncomes, calendarMonth]);
   const calendarCells = useMemo(() => {
-    const [year, month] = calendarMonth.split("-").map(Number);
+    const [year = new Date().getFullYear(), month = 1] = calendarMonth.split("-").map(Number);
     const offset = (new Date(year, month - 1, 1).getDay() + 6) % 7;
     const count = new Date(year, month, 0).getDate();
     return Array.from({ length: Math.ceil((offset + count) / 7) * 7 }, (_, index) => {
@@ -704,7 +704,7 @@ function Dashboard() {
   }, [calendarMonth]);
   const selectedDayEvents = calendarEvents.filter(event => event.date === selectedCalendarDay);
   const changeCalendarMonth = (delta: number) => {
-    const [year, month] = calendarMonth.split("-").map(Number);
+    const [year = new Date().getFullYear(), month = 1] = calendarMonth.split("-").map(Number);
     const date = new Date(year, month - 1 + delta, 1);
     const next = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
     setCalendarMonth(next);
@@ -1181,7 +1181,7 @@ function Dashboard() {
                       <h6 className="retirement-annual-subtitle">Metas anuais projetadas</h6>
                       <div className="retirement-annual-table-wrap"><table className="retirement-annual-table"><thead><tr><th>Idade</th><th>Patrimônio projetado</th><th>Em dinheiro de hoje</th><th>Meta corrigida</th></tr></thead><tbody>{retirementPlan.retirementEvolution.map((point,index)=><tr key={index}><td>{point.age.toLocaleString("pt-BR",{maximumFractionDigits:1})} anos</td><td>{money(point.nominal)}</td><td>{money(point.todayValue)}</td><td>{money(point.inflationAdjustedGoal)}</td></tr>)}</tbody></table></div>
                       <h6 className="retirement-annual-subtitle">Histórico de acompanhamento</h6>
-                      {retirementProgressSnapshots.length ? <div className="retirement-annual-table-wrap"><table className="retirement-annual-table"><thead><tr><th>Ano</th><th>Idade informada</th><th>Patrimônio registrado</th><th>Variação anual</th></tr></thead><tbody>{retirementProgressSnapshots.map((item,index)=><tr key={item.year}><td>{item.year}</td><td>{item.age} anos</td><td>{money(item.portfolio)}</td><td>{index===0?"—":money(item.portfolio-retirementProgressSnapshots[index-1].portfolio)}</td></tr>)}</tbody></table></div> : <p className="financial-independence-timeline-note">O primeiro registro será criado quando os dados de investimentos estiverem carregados.</p>}
+                      {retirementProgressSnapshots.length ? <div className="retirement-annual-table-wrap"><table className="retirement-annual-table"><thead><tr><th>Ano</th><th>Idade informada</th><th>Patrimônio registrado</th><th>Variação anual</th></tr></thead><tbody>{retirementProgressSnapshots.map((item,index)=><tr key={item.year}><td>{item.year}</td><td>{item.age} anos</td><td>{money(item.portfolio)}</td><td>{index===0?"—":money(item.portfolio-(retirementProgressSnapshots[index-1]?.portfolio ?? 0))}</td></tr>)}</tbody></table></div> : <p className="financial-independence-timeline-note">O primeiro registro será criado quando os dados de investimentos estiverem carregados.</p>}
                       <p className="financial-independence-timeline-note">Histórico salvo neste dispositivo e nesta conta, sem sincronização com o Supabase. O registro anual guarda o valor mais recente observado no ano; não é uma cotação automática nem um extrato diário.</p>
                     </section>
                     <div className="passive-income-progress-track" role="progressbar" aria-label="Progresso da meta de aposentadoria" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100, retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100))}><div style={{width:`${Math.min(100, retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100)}%`}}/></div>
@@ -1200,7 +1200,7 @@ function Dashboard() {
                     <div className="retirement-contribution-result">
                       <div><small>Aporte mensal necessário para atingir a meta</small><strong>{retirementPlan.requiredMonthlyContribution === null ? "Prazo insuficiente" : money(retirementPlan.requiredMonthlyContribution)}</strong></div>
                       <div><small>Seu aporte mensal atual na simulação</small><strong>{money(retirementPlan.currentMonthlyContribution)}</strong></div>
-                      <p>{retirementPlan.requiredMonthlyContribution === null ? "Não há tempo disponível para novos aportes. Será necessário rever a idade de aposentadoria, a renda desejada ou o patrimônio inicial." : retirementPlan.contributionDifference > 0 ? `Para alcançar a meta, o aporte mensal precisaria aumentar em aproximadamente ${money(retirementPlan.contributionDifference)}.` : "O aporte mensal informado já é suficiente para alcançar o patrimônio estimado, considerando as premissas da simulação."}</p>
+                      <p>{retirementPlan.requiredMonthlyContribution === null || retirementPlan.contributionDifference === null ? "Não há tempo disponível para novos aportes. Será necessário rever a idade de aposentadoria, a renda desejada ou o patrimônio inicial." : retirementPlan.contributionDifference > 0 ? `Para alcançar a meta, o aporte mensal precisaria aumentar em aproximadamente ${money(retirementPlan.contributionDifference)}.` : "O aporte mensal informado já é suficiente para alcançar o patrimônio estimado, considerando as premissas da simulação."}</p>
                       <button type="button" className="retirement-use-contribution" onClick={()=>setIncomeProjectionMonthly(String(Math.ceil((retirementPlan.requiredMonthlyContribution ?? 0) * 100) / 100))} disabled={retirementPlan.requiredMonthlyContribution === null}>Usar aporte necessário na calculadora</button>
                     </div>
                   </> : <p className="passive-income-goal-detail">Informe uma idade de aposentadoria maior que a idade atual, uma renda mensal positiva e uma taxa anual de retirada maior que zero.</p>}
