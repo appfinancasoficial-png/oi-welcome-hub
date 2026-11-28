@@ -627,9 +627,20 @@ function Dashboard() {
   const overBudget = expenses > budget;
   const budgetStatus = overBudget ? "danger" : percent >= 80 ? "warning" : "safe";
   const budgetColor = budgetStatus === "danger" ? "#d95b52" : budgetStatus === "warning" ? "#e3a23b" : "#07966d";
+  const retirementAnnualGoalStatus = useMemo(() => {
+    if (!retirementProgressLoaded || !investmentsLoaded || !retirementPlan.valid || retirementPlan.monthlyIncomeGap <= 0 || retirementPlan.requiredCapitalToday <= 0) return null;
+    const currentAge = retirementPlan.currentAge;
+    const currentYear = new Date().getFullYear();
+    const snapshot = retirementProgressSnapshots.find(item => item.year === currentYear);
+    const recordedPortfolio = snapshot?.portfolio ?? retirementPlan.currentCapital;
+    const goalPoint = retirementPlan.retirementEvolution.reduce((closest, point) => Math.abs(point.age - currentAge) < Math.abs(closest.age - currentAge) ? point : closest, retirementPlan.retirementEvolution[0]);
+    const goal = goalPoint?.inflationAdjustedGoal ?? retirementPlan.requiredCapitalToday;
+    return { below: recordedPortfolio < goal, portfolio: recordedPortfolio, goal, difference: Math.abs(goal - recordedPortfolio), age: currentAge };
+  }, [retirementProgressLoaded, investmentsLoaded, retirementPlan, retirementProgressSnapshots]);
   const notifications = useMemo(() => {
     const alerts: { id: string; title: string; message: string; tone: "danger" | "warning" | "info" }[] = [];
     if (overBudget) alerts.push({ id: "budget-over", title: "Orçamento ultrapassado", message: `Você gastou ${money(expenses - budget)} acima do limite mensal.`, tone: "danger" });
+    if (retirementAnnualGoalStatus?.below) alerts.push({ id: "retirement-below-annual-goal", title: "Patrimônio abaixo da meta anual", message: `Na idade de ${retirementAnnualGoalStatus.age} anos, faltam ${money(retirementAnnualGoalStatus.difference)} para alcançar a meta planejada de ${money(retirementAnnualGoalStatus.goal)}. Patrimônio atual: ${money(retirementAnnualGoalStatus.portfolio)}.`, tone: "warning" });
     else if (percent >= 80) alerts.push({ id: "budget-warning", title: "Atenção ao orçamento", message: `Você já utilizou ${percent}% do limite mensal. Restam ${money(remainingBudget)}.`, tone: "warning" });
     if (categoryBudgetsLoaded) {
       categoryBudgets
@@ -662,7 +673,7 @@ function Dashboard() {
       alerts.push({ id: `goal-deadline-${goal.id}`, title: `Prazo da meta se aproximando: ${goal.name}`, message: `O prazo é ${dateLabel(goal.deadline)}. Faltam ${money(missing)} para alcançar essa meta.`, tone: "warning" });
     });
     return alerts;
-  }, [overBudget, expenses, budget, percent, remainingBudget, recurringItems, categoryBudgets, categoryBudgetsLoaded, items, currentMonth, goals]);
+  }, [overBudget, expenses, budget, percent, remainingBudget, recurringItems, categoryBudgets, categoryBudgetsLoaded, items, currentMonth, goals, retirementAnnualGoalStatus]);
   const visible = useMemo(() => items.filter(x => filter === "todas" || x.kind === filter).filter(x => categoryFilter === "todas" || x.category === categoryFilter).filter(x => !dateFrom || x.date >= dateFrom).filter(x => !dateTo || x.date <= dateTo).filter(x => (x.description + x.category).toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"))).sort((a,b) => b.date.localeCompare(a.date)), [items, filter, categoryFilter, dateFrom, dateTo, query]);
   const categoryExpenses = useMemo(() => { const totals = new Map<string, number>(); monthItems.filter(x => x.kind === "saída").forEach(x => totals.set(x.category, (totals.get(x.category) || 0) + x.amount)); return Array.from(totals, ([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value); }, [items, currentMonth]);
   const expenseCategories = categories.filter(item => item !== "Renda" && item !== "Renda extra");
@@ -1166,6 +1177,7 @@ function Dashboard() {
                     <section className="retirement-annual-tracker">
                       <div className="investment-chart-heading"><h6>Acompanhamento anual da aposentadoria</h6><p>Metas projetadas para cada ano e registros do patrimônio informado ao abrir o aplicativo. O registro do ano atual é atualizado automaticamente.</p></div>
                       <div className="retirement-annual-summary"><div><small>Patrimônio registrado no ano atual</small><strong>{money(retirementProgressSnapshots.find(item=>item.year===new Date().getFullYear())?.portfolio ?? retirementPlan.currentCapital)}</strong></div><div><small>Registros anuais guardados</small><strong>{retirementProgressSnapshots.length}</strong></div><div><small>Variação desde o último registro</small><strong>{retirementProgressSnapshots.length>1?money((retirementProgressSnapshots[retirementProgressSnapshots.length-1]?.portfolio??0)-(retirementProgressSnapshots[retirementProgressSnapshots.length-2]?.portfolio??0)):"Aguardando próximo ano"}</strong></div></div>
+                      {retirementAnnualGoalStatus && <div className={`retirement-goal-alert ${retirementAnnualGoalStatus.below ? "below" : "on-track"}`} role="status"><strong>{retirementAnnualGoalStatus.below ? "Atenção: patrimônio abaixo da meta planejada" : "Patrimônio dentro da meta planejada"}</strong><p>{retirementAnnualGoalStatus.below ? `Seu patrimônio está ${money(retirementAnnualGoalStatus.difference)} abaixo da meta de ${money(retirementAnnualGoalStatus.goal)} para a idade atual (${retirementAnnualGoalStatus.age} anos).` : `Seu patrimônio atual de ${money(retirementAnnualGoalStatus.portfolio)} alcança a meta de ${money(retirementAnnualGoalStatus.goal)} para a idade atual.`}</p></div>}
                       <h6 className="retirement-annual-subtitle">Metas anuais projetadas</h6>
                       <div className="retirement-annual-table-wrap"><table className="retirement-annual-table"><thead><tr><th>Idade</th><th>Patrimônio projetado</th><th>Em dinheiro de hoje</th><th>Meta corrigida</th></tr></thead><tbody>{retirementPlan.retirementEvolution.map((point,index)=><tr key={index}><td>{point.age.toLocaleString("pt-BR",{maximumFractionDigits:1})} anos</td><td>{money(point.nominal)}</td><td>{money(point.todayValue)}</td><td>{money(point.inflationAdjustedGoal)}</td></tr>)}</tbody></table></div>
                       <h6 className="retirement-annual-subtitle">Histórico de acompanhamento</h6>
