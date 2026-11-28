@@ -165,6 +165,29 @@ export async function removeTransaction(id: string) {
   await authorizedFetch(`transacoes?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
+export type DatabaseRecurringTransaction = {
+  id: string; user_id: string; descricao: string; valor: number | string;
+  tipo: "entrada" | "saida"; categoria: string | null; observacao: string | null;
+  frequencia: "semanal" | "mensal" | "anual"; data_inicio: string;
+  data_fim: string | null; proxima_execucao: string; ativo: boolean;
+};
+export async function getRecurringTransactions(): Promise<DatabaseRecurringTransaction[]> {
+  return await authorizedFetch("transacoes_recorrentes?select=id,user_id,descricao,valor,tipo,categoria,observacao,frequencia,data_inicio,data_fim,proxima_execucao,ativo&order=created_at.desc") as DatabaseRecurringTransaction[];
+}
+export async function insertRecurringTransaction(input: Omit<DatabaseRecurringTransaction, "id" | "user_id" | "ativo">, userId: string): Promise<DatabaseRecurringTransaction> {
+  const rows = await authorizedFetch("transacoes_recorrentes", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ...input, user_id: userId, ativo: true }) }) as DatabaseRecurringTransaction[];
+  if (!rows?.[0]) throw new Error("A recorrência não foi retornada pelo Supabase.");
+  return rows[0];
+}
+export async function updateRecurringTransaction(id: string, input: Partial<Pick<DatabaseRecurringTransaction, "ativo">>) {
+  await authorizedFetch("transacoes_recorrentes?id=eq." + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify({ ...input, updated_at: new Date().toISOString() }) });
+}
+export async function removeRecurringTransaction(id: string) {
+  await authorizedFetch("transacoes_recorrentes?id=eq." + encodeURIComponent(id), { method: "DELETE" });
+}
+export async function processRecurringTransactions(): Promise<number> {
+  return await authorizedFetch("rpc/processar_transacoes_recorrentes", { method: "POST", body: "{}" }) as number;
+}
 export type DatabaseGoal = {
   id: string;
   user_id: string;
