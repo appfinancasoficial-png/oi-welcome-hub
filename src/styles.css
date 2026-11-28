@@ -877,3 +877,144 @@
     scroll-behavior: auto;
   }
 }
+
+
+/* Blueprint visual: estados de carregamento, navegação e gráficos */
+.app-loading-shell{width:min(100%,520px);padding:28px;border:1px solid #e0ebe4;border-radius:20px;background:#fff;box-shadow:0 18px 55px rgba(23,60,42,.09)}
+.loading-brand{display:flex;align-items:center;gap:11px;color:#1d352a;font-size:17px;font-weight:800}
+.app-loading-shell>p{margin:18px 0;color:#74877b;font-size:12px}
+.loading-skeleton{height:13px;border-radius:99px;background:linear-gradient(90deg,#edf3ef 20%,#f8fbf9 45%,#edf3ef 70%);background-size:220% 100%;animation:cc-shimmer 1.35s ease-in-out infinite}
+.loading-skeleton-wide{width:72%;height:18px;margin:22px 0 16px}
+.loading-skeleton-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.loading-skeleton-grid i{display:block;height:76px;border-radius:12px;background:linear-gradient(90deg,#edf3ef 20%,#f8fbf9 45%,#edf3ef 70%);background-size:220% 100%;animation:cc-shimmer 1.35s ease-in-out infinite}
+.loading-skeleton-large{height:145px;border-radius:13px;background:linear-gradient(90deg,#edf3ef 20%,#f8fbf9 45%,#edf3ef 70%);background-size:220% 100%;animation:cc-shimmer 1.35s ease-in-out infinite}
+@keyframes cc-shimmer{to{background-position-x:-220%}}
+.finance-app .dashboard{animation:cc-page-enter .28s ease both}
+@keyframes cc-page-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.finance-app .nav-link{transition:color .2s ease,background .2s ease,transform .2s ease,box-shadow .2s ease}
+.finance-app .nav-link:hover{transform:translateX(3px)}
+.finance-app .chart-wrap .recharts-area-area,
+.finance-app .chart-wrap .recharts-area-curve,
+.finance-app .category-chart-wrap .recharts-rectangle{transition:opacity .25s ease}
+.finance-app .empty-state{margin:12px;padding:22px 18px;border:1px dashed #cfe3d5;border-radius:12px;background:linear-gradient(135deg,#f7fbf8,#eff8f2);color:#60776a;line-height:1.6;text-align:center}
+.finance-app .empty-state:before{content:"✦";display:block;margin-bottom:7px;color:#159b70;font-size:19px}
+.finance-app .notification-empty{padding:18px;border-radius:10px;background:#f3f8f4;color:#687b70;text-align:center;font-size:11px}
+.finance-app .theme-toggle{color:#16815e}
+@media(max-width:650px){.app-loading-shell{padding:22px}.finance-app .nav-link:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){
+ .loading-skeleton,.loading-skeleton-grid i,.loading-skeleton-large{animation:none!important}
+ .finance-app .dashboard{animation:none!important}
+ .finance-app .nav-link{transition:none!important}
+}
+
+/* Modo escuro premium — aplicado por conta e sem alterar dados financeiros */
+.finance-app[data-theme="dark"]{color:#e5eee8;background:#101a16;color-scheme:dark}
+.finance-app[data-theme="dark"] .main-content{background:radial-gradient(ellipse at 12% 4%,rgba(27,105,70,.16),transparent 35%),linear-gradient(145deg,#14211a 0%,#101a16 58%,#17231c 100%)}
+.finance-app[data-theme="dark"] .sidebar{background:#121e18;border-right-color:#263a2e;box-shadow:5px 0 24px rgba(0,0,0,.2)}
+.finance-app[data-theme="dark"] .topbar{background:rgba(18,30,24,.94);border-bottom-color:#263a2e;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+.finance-app[data-theme="dark"] .brand b,
+.finance-app[data-theme="dark"] .topbar h1,
+.finance-app[data-theme="dark"] .welcome-row h2,
+.finance-app[data-theme="dark"] .panel-heading h3,
+.finance-app[data-theme="dark"] .transactions-heading h3,
+.finance-app[data-theme="dark"] .settings-row b,
+.finance-app[data-theme="dark"] .metric-value,
+.finance-app[data-theme="dark"] .budget-details b,
+.finance-app[data-theme="dark"] .category-report-label strong{color:#edf6f0}
+.finance-app[data-theme="dark"] .brand small,
+.finance-app[data-theme="dark"] .nav-caption,
+.finance-app[data-theme="dark"] .eyebrow,
+.finance-app[data-theme="dark"] .muted,
+.finance-app[data-theme="dark"] .panel-heading p,
+.finance-app[data-theme="dark"] .transactions-heading p,
+.finance-app[data-theme="dark"] .metric-heading,
+.finance-app[data-theme="dark"] .metric-card p,
+.finance-app[data-theme="dark"] .settings-row,
+.finance-app[data-theme="dark"] .page-footer{color:#9aafa2}
+.finance-app[data-theme="dark"] .panel,
+.finance-app[data-theme="dark"] .metric-card,
+.finance-app[data-theme="dark"] .settings-panel,
+.finance-app[data-theme="dark"] .transactions-panel,
+.finance-app[data-theme="dark"] .category-report-panel,
+.finance-app[data-theme="dark"] [class*="-panel"],
+.finance-app[data-theme="dark"] [class$="-card"]{background:#1a2a21;border-color:#2a4032;box-shadow:0 9px 26px rgba(0,0,0,.18)}
+.finance-app[data-theme="dark"] .balance-card{background:linear-gradient(135deg,#174b37,#123b2c);border-color:#246047;color:#f1fbf5}
+.finance-app[data-theme="dark"] .balance-card .metric-heading{color:#c2dfce}
+.finance-app[data-theme="dark"] .balance-card .balance-value{color:#fff}
+.finance-app[data-theme="dark"] .balance-card .balance-foot{color:#b4d2c1}
+.finance-app[data-theme="dark"] .metric-icon.green,
+.finance-app[data-theme="dark"] .sidebar-tip{background:#203d2d;color:#80d5a7}
+.finance-app[data-theme="dark"] .sidebar-tip p{color:#a6c5b2}
+.finance-app[data-theme="dark"] .nav-link{color:#a7b8ad}
+.finance-app[data-theme="dark"] .nav-link:hover,
+.finance-app[data-theme="dark"] .nav-link.active{background:#203d2d;color:#8ce0b2}
+.finance-app[data-theme="dark"] .icon-button,
+.finance-app[data-theme="dark"] .mobile-menu-button,
+.finance-app[data-theme="dark"] .secondary-button,
+.finance-app[data-theme="dark"] .period-pill,
+.finance-app[data-theme="dark"] .clear-filters{background:#203126;border-color:#304a38;color:#c3d4c9}
+.finance-app[data-theme="dark"] .icon-button:hover,
+.finance-app[data-theme="dark"] .mobile-menu-button:hover,
+.finance-app[data-theme="dark"] .secondary-button:hover{background:#294532;border-color:#477858;color:#a0e7bb}
+.finance-app[data-theme="dark"] .table-scroll thead,
+.finance-app[data-theme="dark"] .transactions-panel thead,
+.finance-app[data-theme="dark"] .table-scroll th{background:#203126}
+.finance-app[data-theme="dark"] th{color:#9db3a4}
+.finance-app[data-theme="dark"] td{color:#c0d0c5;border-top-color:#2a4032}
+.finance-app[data-theme="dark"] .transaction-name,
+.finance-app[data-theme="dark"] .amount-cell,
+.finance-app[data-theme="dark"] .category-report-label b{color:#dce9e0}
+.finance-app[data-theme="dark"] .date-cell,
+.finance-app[data-theme="dark"] .table-footer{color:#91a798}
+.finance-app[data-theme="dark"] .category-pill{background:#263a2d;color:#b7cbbd}
+.finance-app[data-theme="dark"] .table-scroll th:last-child,
+.finance-app[data-theme="dark"] .table-scroll td:last-child{background:#1a2a21}
+.finance-app[data-theme="dark"] .search-box,
+.finance-app[data-theme="dark"] .filter-control select,
+.finance-app[data-theme="dark"] .date-filter input,
+.finance-app[data-theme="dark"] .budget-edit-label input,
+.finance-app[data-theme="dark"] .settings-form input,
+.finance-app[data-theme="dark"] .transaction-modal input,
+.finance-app[data-theme="dark"] .transaction-modal select{background:#142119;border-color:#344b3a;color:#e4eee7}
+.finance-app[data-theme="dark"] .search-box input{color:#e4eee7}
+.finance-app[data-theme="dark"] .progress-track{background:#2a4032}
+.finance-app[data-theme="dark"] .budget-note{background:#203d2d;color:#a6dfba}
+.finance-app[data-theme="dark"] .budget-note-warning{background:#45351e;color:#f2c77c}
+.finance-app[data-theme="dark"] .budget-note-danger{background:#482927;color:#f2a39c}
+.finance-app[data-theme="dark"] .empty-state{background:linear-gradient(135deg,#203328,#1b2b21);border-color:#3b5945;color:#b8cbbd}
+.finance-app[data-theme="dark"] .empty-state:before{color:#7bd6a2}
+.finance-app[data-theme="dark"] .notification-popover,
+.finance-app[data-theme="dark"] .transaction-modal{background:#1a2a21;border-color:#304738;color:#e5eee8}
+.finance-app[data-theme="dark"] .notification-empty{background:#203328;color:#b8cbbd}
+.finance-app[data-theme="dark"] .notification-item{border-color:#304738}
+.finance-app[data-theme="dark"] .settings-form,
+.finance-app[data-theme="dark"] .settings-row,
+.finance-app[data-theme="dark"] .settings-security{border-color:#2a4032}
+.finance-app[data-theme="dark"] .settings-form h4,
+.finance-app[data-theme="dark"] .settings-security b,
+.finance-app[data-theme="dark"] .modal-heading h3{color:#edf6f0}
+.finance-app[data-theme="dark"] .settings-form p,
+.finance-app[data-theme="dark"] .settings-security p,
+.finance-app[data-theme="dark"] .modal-heading p{color:#9aafa2}
+.finance-app[data-theme="dark"] .avatar{background:#3b3324;color:#f0c77e}
+.finance-app[data-theme="dark"] .chart-legend,
+.finance-app[data-theme="dark"] .budget-details,
+.finance-app[data-theme="dark"] .budget-limits{color:#a6b9ab}
+.finance-app[data-theme="dark"] .recharts-cartesian-axis-tick-value{fill:#a6b9ab}
+.finance-app[data-theme="dark"] .recharts-cartesian-grid line{stroke:#304538}
+.finance-app[data-theme="dark"] .recharts-tooltip-wrapper .recharts-default-tooltip{background:#203328!important;border:1px solid #3b5945!important;color:#edf6f0!important}
+.finance-app[data-theme="dark"] .recharts-tooltip-label,
+.finance-app[data-theme="dark"] .recharts-tooltip-item{color:#edf6f0!important}
+.finance-app[data-theme="dark"] .mobile-scrim{background:rgba(0,0,0,.68)}
+.finance-app[data-theme="dark"] .modal-backdrop{background:rgba(0,0,0,.76)}
+.finance-app[data-theme="dark"] .transaction-modal label{color:#b5c7ba}
+.finance-app[data-theme="dark"] .kind-switch{background:#142119}
+.finance-app[data-theme="dark"] .kind-switch button{color:#b5c7ba}
+.finance-app[data-theme="dark"] .kind-switch .selected-income,
+.finance-app[data-theme="dark"] .kind-switch .selected-expense{background:#294532}
+.finance-app[data-theme="dark"] .settings-logout,
+.finance-app[data-theme="dark"] .logout-button,
+.finance-app[data-theme="dark"] .sidebar-logout{background:#3b2724;border-color:#67413a;color:#f0a79b}
+.finance-app[data-theme="dark"] .table-scroll td:last-child{box-shadow:-8px 0 12px -10px rgba(0,0,0,.8)}
+.finance-app[data-theme="dark"] .chart-panel .recharts-cartesian-axis-tick-value{fill:#a6b9ab}
+@media(prefers-reduced-motion:reduce){.finance-app[data-theme="dark"] *{scroll-behavior:auto}}
