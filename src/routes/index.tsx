@@ -12,6 +12,7 @@ type Goal = { id: string; name: string; target: number; saved: number; deadline:
 type RecurringTransaction = { id: string; description: string; amount: number; kind: Kind; category: string; note: string; frequency: "semanal" | "mensal" | "anual"; startDate: string; endDate: string; nextDate: string; active: boolean };
 type CategoryBudget = { id: string; category: string; month: string; limit: number };
 type Asset = { id: string; name: string; category: string; value: number };
+type NetWorthSnapshot = { month: string; assets: number; debts: number; netWorth: number };
 type Debt = { id: string; name: string; creditor: string; originalAmount: number; remainingAmount: number; installmentAmount: number; installmentsTotal: number; installmentsPaid: number; dueDate: string; extraMonthly?: number };
 const categories = ["Alimentação", "Moradia", "Transporte", "Saúde", "Lazer", "Renda", "Renda extra", "Educação", "Outros"];
 const money = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -49,6 +50,8 @@ function Dashboard() {
   const [debts, setDebts] = useState<Debt[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
   const [assetsLoaded, setAssetsLoaded] = useState(false);
+  const [netWorthSnapshots, setNetWorthSnapshots] = useState<NetWorthSnapshot[]>([]);
+  const [netWorthSnapshotsLoaded, setNetWorthSnapshotsLoaded] = useState(false);
   const [assetName, setAssetName] = useState("");
   const [assetCategory, setAssetCategory] = useState("Dinheiro e contas");
   const [assetValue, setAssetValue] = useState("");
@@ -176,6 +179,25 @@ function Dashboard() {
     setAssetsLoaded(true);
   }, [session?.user.id]);
   useEffect(() => { if (session && assetsLoaded) window.localStorage.setItem(`conta-clara-assets:${session.user.id}`, JSON.stringify(assets)); }, [assets, assetsLoaded, session?.user.id]);
+  useEffect(() => {
+    if (!session) return;
+    setNetWorthSnapshotsLoaded(false);
+    try {
+      const raw = window.localStorage.getItem(`conta-clara-net-worth:${session.user.id}`);
+      const parsed = raw ? JSON.parse(raw) as NetWorthSnapshot[] : [];
+      setNetWorthSnapshots(Array.isArray(parsed) ? parsed.filter(item => item && /^\d{4}-\d{2}$/.test(item.month) && Number.isFinite(item.assets) && Number.isFinite(item.debts) && Number.isFinite(item.netWorth)) : []);
+    } catch { setNetWorthSnapshots([]); }
+    setNetWorthSnapshotsLoaded(true);
+  }, [session?.user.id]);
+  useEffect(() => { if (session && netWorthSnapshotsLoaded) window.localStorage.setItem(`conta-clara-net-worth:${session.user.id}`, JSON.stringify(netWorthSnapshots)); }, [netWorthSnapshots, netWorthSnapshotsLoaded, session?.user.id]);
+  useEffect(() => {
+    if (!session || !assetsLoaded || !debtsLoaded || !netWorthSnapshotsLoaded) return;
+    const month = localDateInput().slice(0, 7);
+    const assetTotal = assets.reduce((sum, asset) => sum + asset.value, 0);
+    const debtTotal = debts.reduce((sum, debt) => sum + debt.remainingAmount, 0);
+    const snapshot = { month, assets: assetTotal, debts: debtTotal, netWorth: assetTotal - debtTotal };
+    setNetWorthSnapshots(current => [...current.filter(item => item.month !== month), snapshot].sort((a, b) => a.month.localeCompare(b.month)).slice(-24));
+  }, [assets, debts, assetsLoaded, debtsLoaded, netWorthSnapshotsLoaded, session?.user.id]);
   const [kind, setKind] = useState<Kind>("saída");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
@@ -231,6 +253,16 @@ function Dashboard() {
     const spent = items.filter(item => item.kind === "saída" && item.date.slice(0, 7) === key).reduce((sum, item) => sum + item.amount, 0);
     return { month: monthDate.toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""), planned, spent };
   }), [categoryBudgets, items]);
+  const netWorthHistory = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(new Date().getFullYear(), new Date().getMonth() - 5 + index, 1);
+    const month = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const snapshot = netWorthSnapshots.find(item => item.month === month);
+    return { month, label: date.toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""), snapshot };
+  });
+  const netWorthScale = Math.max(1, ...netWorthHistory.map(item => Math.abs(item.snapshot?.netWorth || 0)));
+  const currentNetWorth = assets.reduce((sum, asset) => sum + asset.value, 0) - debts.reduce((sum, debt) => sum + debt.remainingAmount, 0);
+  const previousNetWorth = [...netWorthSnapshots].filter(item => item.month < localDateInput().slice(0, 7)).sort((a, b) => b.month.localeCompare(a.month))[0];
+  const netWorthChange = previousNetWorth ? currentNetWorth - previousNetWorth.netWorth : null;
   const todayLabel = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const forecastDate = new Date();
   const daysInCurrentMonth = new Date(forecastDate.getFullYear(), forecastDate.getMonth() + 1, 0).getDate();
