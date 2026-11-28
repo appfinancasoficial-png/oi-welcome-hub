@@ -74,6 +74,7 @@ function Dashboard() {
   const [retirementCurrentAge, setRetirementCurrentAge] = useState("30");
   const [retirementTargetAge, setRetirementTargetAge] = useState("60");
   const [retirementMonthlyIncome, setRetirementMonthlyIncome] = useState("3000");
+  const [retirementInssBenefit, setRetirementInssBenefit] = useState("0");
   const [investmentName, setInvestmentName] = useState("");
   const [investmentInstitution, setInvestmentInstitution] = useState("");
   const [investmentCategory, setInvestmentCategory] = useState("Renda fixa");
@@ -246,12 +247,13 @@ function Dashboard() {
     setFinancialIndependenceLoaded(false);
     try {
       const saved = window.localStorage.getItem(`conta-clara-financial-independence:${session.user.id}`);
-      const parsed = saved ? JSON.parse(saved) as { monthlyExpense?: string; withdrawalRate?: string; currentAge?: string; targetAge?: string; retirementIncome?: string } : {};
+      const parsed = saved ? JSON.parse(saved) as { monthlyExpense?: string; withdrawalRate?: string; currentAge?: string; targetAge?: string; retirementIncome?: string; inssBenefit?: string } : {};
       setFinancialIndependenceExpense(typeof parsed.monthlyExpense === "string" && Number(parsed.monthlyExpense) > 0 ? parsed.monthlyExpense : "3000");
       setFinancialIndependenceRate(typeof parsed.withdrawalRate === "string" && Number(parsed.withdrawalRate) > 0 ? parsed.withdrawalRate : "4");
       setRetirementCurrentAge(typeof parsed.currentAge === "string" ? parsed.currentAge : "30");
       setRetirementTargetAge(typeof parsed.targetAge === "string" ? parsed.targetAge : "60");
       setRetirementMonthlyIncome(typeof parsed.retirementIncome === "string" && Number(parsed.retirementIncome) > 0 ? parsed.retirementIncome : "3000");
+      setRetirementInssBenefit(typeof parsed.inssBenefit === "string" && Number(parsed.inssBenefit) >= 0 ? parsed.inssBenefit : "0");
     } catch {
       setFinancialIndependenceExpense("3000");
       setFinancialIndependenceRate("4");
@@ -259,8 +261,8 @@ function Dashboard() {
     setFinancialIndependenceLoaded(true);
   }, [session?.user.id]);
   useEffect(() => {
-    if (session && financialIndependenceLoaded) window.localStorage.setItem(`conta-clara-financial-independence:${session.user.id}`, JSON.stringify({ monthlyExpense: financialIndependenceExpense, withdrawalRate: financialIndependenceRate, currentAge: retirementCurrentAge, targetAge: retirementTargetAge, retirementIncome: retirementMonthlyIncome }));
-  }, [financialIndependenceExpense, financialIndependenceRate, retirementCurrentAge, retirementTargetAge, retirementMonthlyIncome, financialIndependenceLoaded, session?.user.id]);
+    if (session && financialIndependenceLoaded) window.localStorage.setItem(`conta-clara-financial-independence:${session.user.id}`, JSON.stringify({ monthlyExpense: financialIndependenceExpense, withdrawalRate: financialIndependenceRate, currentAge: retirementCurrentAge, targetAge: retirementTargetAge, retirementIncome: retirementMonthlyIncome, inssBenefit: retirementInssBenefit }));
+  }, [financialIndependenceExpense, financialIndependenceRate, retirementCurrentAge, retirementTargetAge, retirementMonthlyIncome, retirementInssBenefit, financialIndependenceLoaded, session?.user.id]);
   useEffect(() => {
     if (!session) return;
     setInvestmentIncomesLoaded(false);
@@ -377,9 +379,11 @@ function Dashboard() {
     const currentAge = Math.max(18, Math.min(100, Math.floor(Number(retirementCurrentAge) || 18)));
     const targetAge = Math.max(18, Math.min(100, Math.floor(Number(retirementTargetAge) || 18)));
     const monthlyIncome = Math.max(0, Number(retirementMonthlyIncome) || 0);
+    const inssBenefit = Math.max(0, Number(retirementInssBenefit) || 0);
+    const monthlyIncomeGap = Math.max(0, monthlyIncome - inssBenefit);
     const annualWithdrawalRate = Math.max(0, Number(financialIndependenceRate) || 0);
     const monthsUntilRetirement = Math.max(0, (targetAge - currentAge) * 12);
-    const requiredCapital = annualWithdrawalRate > 0 ? monthlyIncome * 12 / (annualWithdrawalRate / 100) : 0;
+    const requiredCapital = annualWithdrawalRate > 0 ? monthlyIncomeGap * 12 / (annualWithdrawalRate / 100) : 0;
     const currentCapital = investments.reduce((sum, item) => sum + item.currentValue, 0);
     const monthlyContribution = Math.max(0, Number(incomeProjectionMonthly) || 0);
     const annualReturn = Math.max(0, Number(incomeProjectionRate) || 0);
@@ -395,8 +399,8 @@ function Dashboard() {
         : remainingTarget / monthsUntilRetirement
       : remainingTarget > 0 ? null : 0;
     const currentMonthlyContribution = Math.max(0, Number(incomeProjectionMonthly) || 0);
-    return { currentAge, targetAge, monthlyIncome, monthsUntilRetirement, requiredCapital, currentCapital, projectedCapital, projectedMonthlyIncome, requiredMonthlyContribution, currentMonthlyContribution, contributionDifference: requiredMonthlyContribution === null ? null : Math.max(0, requiredMonthlyContribution - currentMonthlyContribution), reached: requiredCapital > 0 && projectedCapital >= requiredCapital, valid: targetAge > currentAge && monthlyIncome > 0 && annualWithdrawalRate > 0 };
-  }, [retirementCurrentAge, retirementTargetAge, retirementMonthlyIncome, financialIndependenceRate, investments, incomeProjectionMonthly, incomeProjectionRate]);
+    return { currentAge, targetAge, monthlyIncome, inssBenefit, monthlyIncomeGap, monthsUntilRetirement, requiredCapital, currentCapital, projectedCapital, projectedMonthlyIncome, requiredMonthlyContribution, currentMonthlyContribution, contributionDifference: requiredMonthlyContribution === null ? null : Math.max(0, requiredMonthlyContribution - currentMonthlyContribution), reached: projectedCapital >= requiredCapital, valid: targetAge > currentAge && monthlyIncome > 0 && annualWithdrawalRate > 0 };
+  }, [retirementCurrentAge, retirementTargetAge, retirementMonthlyIncome, retirementInssBenefit, financialIndependenceRate, investments, incomeProjectionMonthly, incomeProjectionRate]);
   const financialIndependenceTimeline = useMemo(() => {
     const target = financialIndependencePlan.requiredCapital;
     const initial = financialIndependencePlan.currentPortfolio;
@@ -1045,6 +1049,7 @@ function Dashboard() {
                     <label>Sua idade atual<input type="number" min="18" max="100" step="1" value={retirementCurrentAge} onChange={e=>setRetirementCurrentAge(e.target.value)}/></label>
                     <label>Idade desejada para aposentadoria<input type="number" min="18" max="100" step="1" value={retirementTargetAge} onChange={e=>setRetirementTargetAge(e.target.value)}/></label>
                     <label>Renda mensal desejada na aposentadoria (R$)<input type="number" min="1" step="0.01" value={retirementMonthlyIncome} onChange={e=>setRetirementMonthlyIncome(e.target.value)}/></label>
+                    <label>Benefício mensal estimado do INSS (R$)<input type="number" min="0" step="0.01" value={retirementInssBenefit} onChange={e=>setRetirementInssBenefit(e.target.value)} placeholder="Ex.: 1800"/></label>
                   </div>
                   {retirementPlan.valid ? <>
                     <div className="retirement-planner-stats">
@@ -1054,7 +1059,7 @@ function Dashboard() {
                     </div>
                     <div className="passive-income-progress-track" role="progressbar" aria-label="Progresso da meta de aposentadoria" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100, retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100))}><div style={{width:`${Math.min(100, retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100)}%`}}/></div>
                     <p className="passive-income-progress-label">{retirementPlan.reached ? "Projeção alcança o patrimônio estimado necessário." : `Projeção cobre ${(retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100).toFixed(1).replace(".",",")}% do patrimônio necessário.`}</p>
-                    <p className="passive-income-goal-detail">Renda mensal estimada na aposentadoria: <strong>{money(retirementPlan.projectedMonthlyIncome)}</strong>. {retirementPlan.reached ? "Pelas premissas informadas, a meta seria alcançada." : `A diferença estimada seria de ${money(retirementPlan.gap)}.`}</p>
+                    <p className="passive-income-goal-detail">O INSS cobriria <strong>{money(Math.min(retirementPlan.inssBenefit, retirementPlan.monthlyIncome))}</strong> da renda desejada; a carteira precisaria complementar <strong>{money(retirementPlan.monthlyIncomeGap)}</strong> por mês. Renda estimada da carteira: <strong>{money(retirementPlan.projectedMonthlyIncome)}</strong>. {retirementPlan.reached ? "Pelas premissas informadas, a meta seria alcançada." : `A diferença estimada seria de ${money(retirementPlan.gap)}.`}</p>
                     <div className="retirement-contribution-result">
                       <div><small>Aporte mensal necessário para atingir a meta</small><strong>{retirementPlan.requiredMonthlyContribution === null ? "Prazo insuficiente" : money(retirementPlan.requiredMonthlyContribution)}</strong></div>
                       <div><small>Seu aporte mensal atual na simulação</small><strong>{money(retirementPlan.currentMonthlyContribution)}</strong></div>
