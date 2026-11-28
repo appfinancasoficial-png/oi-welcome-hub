@@ -464,3 +464,10 @@
 .investment-comparator-result strong{color:#293d32;font-size:16px}
 .investment-comparator-result>span{color:#07875f;font-size:9px;font-weight:750}
 @media(max-width:650px){.investment-comparator{grid-column:auto;padding:13px}.investment-comparator-rates{grid-template-columns:1fr 1fr}.investment-comparator-chart{height:225px}.investment-comparator-results{grid-template-columns:1fr}.investment-comparator-result>div{align-items:flex-start;flex-direction:column}}
+
+/* Vencimentos e estimativas de rendimento dos investimentos */
+.investment-maturity{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 12px;border-radius:9px;background:#f5faf7;color:#718177;font-size:9px}
+.investment-maturity>b{color:#087b59;font-size:10px}
+.investment-maturity strong{color:#293d32}
+.investment-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:650px){.investment-maturity{display:grid;gap:6px}}
