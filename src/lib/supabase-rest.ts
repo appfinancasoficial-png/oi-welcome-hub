@@ -177,6 +177,8 @@ export async function signOut() {
         method: "POST",
         headers: { apikey: key, Authorization: `Bearer ${session.access_token}` },
       });
+    } catch {
+      // The local session is cleared even if the network is unavailable.
     } finally {
       saveSession(null);
     }
