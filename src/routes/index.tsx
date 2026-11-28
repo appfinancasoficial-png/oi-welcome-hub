@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { AuthScreen } from "@/components/AuthScreen";
-import { getTransactions, insertTransaction, removeTransaction, restoreSession, signOut, updateAccount, updateTransaction, getGoals, insertGoals, insertGoal, updateGoal, removeGoal, type AuthSession, type DatabaseTransaction, type DatabaseGoal } from "@/lib/supabase-rest";
+import { getTransactions, insertTransaction, removeTransaction, restoreSession, signOut, updateAccount, updateTransaction, getGoals, insertGoals, insertGoal, updateGoal, removeGoal, getRecurringTransactions, insertRecurringTransaction, updateRecurringTransaction, removeRecurringTransaction, processRecurringTransactions, type AuthSession, type DatabaseTransaction, type DatabaseGoal, type DatabaseRecurringTransaction } from "@/lib/supabase-rest";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, ChartNoAxesCombined, ChevronDown, CreditCard, Filter, Home, LogOut, Menu, Pencil, Plus, Search, Settings, Trash2, Wallet, X } from "lucide-react";
 
@@ -9,12 +9,14 @@ export const Route = createFileRoute("/")({ component: Dashboard });
 type Kind = "entrada" | "saída";
 type Tx = { id: string; description: string; category: string; date: string; amount: number; kind: Kind };
 type Goal = { id: string; name: string; target: number; saved: number; deadline: string };
+type RecurringTransaction = { id: string; description: string; amount: number; kind: Kind; category: string; note: string; frequency: "semanal" | "mensal" | "anual"; startDate: string; endDate: string; nextDate: string; active: boolean };
 const categories = ["Alimentação", "Moradia", "Transporte", "Saúde", "Lazer", "Renda", "Renda extra", "Educação", "Outros"];
 const money = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dateLabel = (s: string) => new Date(s + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
 const localDateInput = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 function fromDatabase(row: DatabaseTransaction): Tx { return { id: row.id, description: row.descricao, category: row.categoria || "Outros", date: row.data, amount: Number(row.valor), kind: row.tipo === "entrada" ? "entrada" : "saída" }; }
 function toDatabase(tx: Omit<Tx, "id">) { return { descricao: tx.description, valor: tx.amount, tipo: tx.kind === "entrada" ? "entrada" as const : "saida" as const, categoria: tx.category, data: tx.date }; }
+function fromRecurring(row: DatabaseRecurringTransaction): RecurringTransaction { return { id: row.id, description: row.descricao, amount: Number(row.valor), kind: row.tipo === "entrada" ? "entrada" : "saída", category: row.categoria || "Outros", note: row.observacao || "", frequency: row.frequencia, startDate: row.data_inicio, endDate: row.data_fim || "", nextDate: row.proxima_execucao, active: row.ativo }; }
 function fromGoal(row: DatabaseGoal): Goal { return { id: row.id, name: row.nome, target: Number(row.valor_objetivo), saved: Number(row.valor_guardado), deadline: row.prazo || "" }; }
 function goalSignature(goal: Goal) { return JSON.stringify([goal.name.trim().toLocaleLowerCase("pt-BR"), Number(goal.target), Number(goal.saved), goal.deadline || ""]); }
 
@@ -31,7 +33,7 @@ function Dashboard() {
   const [modal, setModal] = useState(false);
   const [editing, setEditing] = useState<Tx | null>(null);
   const [mobile, setMobile] = useState(false);
-  const [activePage, setActivePage] = useState<"overview" | "reports" | "transactions" | "planning" | "settings">("overview");
+  const [activePage, setActivePage] = useState<"overview" | "reports" | "transactions" | "planning" | "recurring" | "settings">("overview");
   const [budget, setBudget] = useState(4200);
   const [budgetLoaded, setBudgetLoaded] = useState(false);
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -40,13 +42,23 @@ function Dashboard() {
   const [goalTarget, setGoalTarget] = useState("");
   const [goalSaved, setGoalSaved] = useState("0");
   const [goalDeadline, setGoalDeadline] = useState("");
+  const [recurringItems, setRecurringItems] = useState<RecurringTransaction[]>([]);
+  const [recurringDescription, setRecurringDescription] = useState("");
+  const [recurringAmount, setRecurringAmount] = useState("");
+  const [recurringKind, setRecurringKind] = useState<Kind>("saída");
+  const [recurringCategory, setRecurringCategory] = useState("Moradia");
+  const [recurringNote, setRecurringNote] = useState("");
+  const [recurringFrequency, setRecurringFrequency] = useState<"semanal" | "mensal" | "anual">("mensal");
+  const [recurringStart, setRecurringStart] = useState(localDateInput);
+  const [recurringEnd, setRecurringEnd] = useState("");
+  const [recurringBusy, setRecurringBusy] = useState(false);
   const [accountName, setAccountName] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [settingsMessage, setSettingsMessage] = useState("");
   const [settingsError, setSettingsError] = useState("");
   const [settingsBusy, setSettingsBusy] = useState(false);
-  useEffect(() => { let active = true; restoreSession().then(async current => { if (!active) return; setSession(current); if (current) { try { const rows = await getTransactions(); if (active) setItems(rows.map(fromDatabase)); } catch (error) { if (active) setCloudError(error instanceof Error ? error.message : "Erro ao carregar transações."); } } if (active) setAuthLoading(false); }).catch(error => { if (active) { setCloudError(error instanceof Error ? error.message : "Erro ao iniciar."); setAuthLoading(false); } }); return () => { active = false; }; }, []);
+  useEffect(() => { let active = true; restoreSession().then(async current => { if (!active) return; setSession(current); if (current) { try { await processRecurringTransactions(); const rows = await getTransactions(); if (active) setItems(rows.map(fromDatabase)); } catch (error) { if (active) setCloudError(error instanceof Error ? error.message : "Erro ao carregar transações."); } } if (active) setAuthLoading(false); }).catch(error => { if (active) { setCloudError(error instanceof Error ? error.message : "Erro ao iniciar."); setAuthLoading(false); } }); return () => { active = false; }; }, []);
   useEffect(() => { if (!session) return; setAccountName(String(session.user.user_metadata?.["full_name"] || "")); }, [session?.user.id]);
   useEffect(() => { if (!session) return; const saved = window.localStorage.getItem(`conta-clara-budget:${session.user.id}`); const parsed = saved === null ? 4200 : Number(saved); setBudget(Number.isFinite(parsed) && parsed > 0 ? parsed : 4200); setBudgetLoaded(true); }, [session?.user.id]);
   useEffect(() => { if (session && budgetLoaded) window.localStorage.setItem(`conta-clara-budget:${session.user.id}`, String(budget)); }, [budget, budgetLoaded, session?.user.id]);
@@ -152,7 +164,30 @@ function Dashboard() {
     } catch (error) { setCloudError(error instanceof Error ? error.message : "Não foi possível excluir a meta."); }
   }
   async function loadCloudTransactions() { const rows = await getTransactions(); setItems(rows.map(fromDatabase)); }
-  async function onAuthenticated() { const current = await restoreSession(); setSession(current); if (current) { await loadCloudTransactions(); } setAuthLoading(false); }
+  async function loadRecurringTransactions() { const rows = await getRecurringTransactions(); setRecurringItems(rows.map(fromRecurring)); }
+  async function addRecurringTransaction(e: FormEvent) {
+    e.preventDefault();
+    const value = Number(recurringAmount.replace(",", "."));
+    if (!session || !recurringDescription.trim() || !Number.isFinite(value) || value <= 0 || !recurringStart || (recurringEnd && recurringEnd < recurringStart)) return;
+    setRecurringBusy(true);
+    try {
+      await insertRecurringTransaction({ descricao: recurringDescription.trim(), valor: value, tipo: recurringKind === "entrada" ? "entrada" : "saida", categoria: recurringCategory, observacao: recurringNote.trim() || null, frequencia: recurringFrequency, data_inicio: recurringStart, data_fim: recurringEnd || null, proxima_execucao: recurringStart }, session.user.id);
+      await processRecurringTransactions();
+      await Promise.all([loadRecurringTransactions(), loadCloudTransactions()]);
+      setRecurringDescription(""); setRecurringAmount(""); setRecurringNote(""); setRecurringStart(localDateInput()); setRecurringEnd(""); setCloudError("");
+    } catch (error) { setCloudError(error instanceof Error ? error.message : "Não foi possível salvar a recorrência."); }
+    finally { setRecurringBusy(false); }
+  }
+  async function toggleRecurring(item: RecurringTransaction) {
+    try { await updateRecurringTransaction(item.id, { ativo: !item.active }); await loadRecurringTransactions(); setCloudError(""); }
+    catch (error) { setCloudError(error instanceof Error ? error.message : "Não foi possível atualizar a recorrência."); }
+  }
+  async function deleteRecurring(id: string) {
+    if (!confirm("Deseja excluir esta recorrência? As transações que já foram geradas serão mantidas.")) return;
+    try { await removeRecurringTransaction(id); setRecurringItems(current => current.filter(item => item.id !== id)); setCloudError(""); }
+    catch (error) { setCloudError(error instanceof Error ? error.message : "Não foi possível excluir a recorrência."); }
+  }
+  async function onAuthenticated() { const current = await restoreSession(); setSession(current); if (current) { await processRecurringTransactions(); await loadCloudTransactions(); } setAuthLoading(false); }
   async function handleLogout() { await signOut(); setSession(null); setItems([]); setCloudError(""); }
   async function saveAccountName(e: FormEvent) { e.preventDefault(); setSettingsError(""); setSettingsMessage(""); setSettingsBusy(true); try { const next = await updateAccount({ data: { ...(session?.user.user_metadata || {}), full_name: accountName.trim() } }); setSession(next); setSettingsMessage("Nome atualizado com sucesso."); } catch (error) { setSettingsError(error instanceof Error ? error.message : "Não foi possível atualizar o nome."); } finally { setSettingsBusy(false); } }
   async function saveNewPassword(e: FormEvent) { e.preventDefault(); setSettingsError(""); setSettingsMessage(""); if (newPassword.length < 6) { setSettingsError("A nova senha precisa ter pelo menos 6 caracteres."); return; } if (newPassword !== confirmPassword) { setSettingsError("As senhas não coincidem."); return; } setSettingsBusy(true); try { await updateAccount({ password: newPassword }); setNewPassword(""); setConfirmPassword(""); setSettingsMessage("Senha alterada com sucesso."); } catch (error) { setSettingsError(error instanceof Error ? error.message : "Não foi possível alterar a senha."); } finally { setSettingsBusy(false); } }
@@ -168,12 +203,12 @@ function Dashboard() {
     {mobile && <button className="mobile-scrim" aria-label="Fechar menu" onClick={() => setMobile(false)} />}
     <aside className={`sidebar ${mobile ? "sidebar-open" : ""}`}>
       <div className="brand"><span className="brand-mark"><Wallet size={21}/></span><div><b>Conta Clara</b><small>Sua vida financeira</small></div></div>
-      <p className="nav-caption">MENU PRINCIPAL</p><nav className="side-nav"><button className={`nav-link ${activePage === "overview" ? "active" : ""}`} onClick={() => {setActivePage("overview");setMobile(false);}}><Home size={18}/>Visão geral</button><button className={`nav-link ${activePage === "reports" ? "active" : ""}`} onClick={() => {setActivePage("reports");setMobile(false);}}><ChartNoAxesCombined size={18}/>Relatórios</button><button className={`nav-link ${activePage === "transactions" ? "active" : ""}`} onClick={() => {setActivePage("transactions");setMobile(false);}}><CreditCard size={18}/>Transações</button><button className={`nav-link ${activePage === "planning" ? "active" : ""}`} onClick={() => {setActivePage("planning");setMobile(false);}}><CalendarDays size={18}/>Planejamento</button></nav>
+      <p className="nav-caption">MENU PRINCIPAL</p><nav className="side-nav"><button className={`nav-link ${activePage === "overview" ? "active" : ""}`} onClick={() => {setActivePage("overview");setMobile(false);}}><Home size={18}/>Visão geral</button><button className={`nav-link ${activePage === "reports" ? "active" : ""}`} onClick={() => {setActivePage("reports");setMobile(false);}}><ChartNoAxesCombined size={18}/>Relatórios</button><button className={`nav-link ${activePage === "transactions" ? "active" : ""}`} onClick={() => {setActivePage("transactions");setMobile(false);}}><CreditCard size={18}/>Transações</button><button className={`nav-link ${activePage === "planning" ? "active" : ""}`} onClick={() => {setActivePage("planning");setMobile(false);}}><CalendarDays size={18}/>Planejamento</button><button className={`nav-link ${activePage === "recurring" ? "active" : ""}`} onClick={() => {setActivePage("recurring");setMobile(false);void loadRecurringTransactions();}}><CreditCard size={18}/>Recorrências</button></nav>
       <p className="nav-caption nav-caption-spaced">PREFERÊNCIAS</p><nav className="side-nav"><button className={`nav-link ${activePage === "settings" ? "active" : ""}`} onClick={() => {setActivePage("settings");setMobile(false);}}><Settings size={18}/>Configurações</button></nav>
       <div className="sidebar-tip"><b>✦ Dica do mês</b><p>Pequenas economias feitas todos os dias geram grandes resultados.</p></div><button className="sidebar-logout" onClick={handleLogout}><LogOut size={17}/> Sair da conta</button>
     </aside>
     <main className="main-content" id="inicio">
-      <header className="topbar"><div className="topbar-left"><button className="mobile-menu-button" onClick={() => setMobile(true)} aria-label="Abrir menu"><Menu/></button><div><span className="eyebrow">{todayLabel}</span><h1>{({overview:"Visão geral",reports:"Relatórios",transactions:"Transações",planning:"Planejamento",settings:"Configurações"})[activePage]}</h1></div></div><div className="topbar-actions"><button className="icon-button" aria-label="Notificações"><Bell size={18}/></button><div className="profile"><span className="avatar">{(accountName || session.user.email || "CC").slice(0, 2).toUpperCase()}</span><div><b>{accountName || session.user.email || "Minha conta"}</b><small>Conta pessoal</small></div><button className="logout-button" onClick={handleLogout}><LogOut size={15}/> Sair da conta</button></div></div></header>
+      <header className="topbar"><div className="topbar-left"><button className="mobile-menu-button" onClick={() => setMobile(true)} aria-label="Abrir menu"><Menu/></button><div><span className="eyebrow">{todayLabel}</span><h1>{({overview:"Visão geral",reports:"Relatórios",transactions:"Transações",planning:"Planejamento",recurring:"Transações recorrentes",settings:"Configurações"})[activePage]}</h1></div></div><div className="topbar-actions"><button className="icon-button" aria-label="Notificações"><Bell size={18}/></button><div className="profile"><span className="avatar">{(accountName || session.user.email || "CC").slice(0, 2).toUpperCase()}</span><div><b>{accountName || session.user.email || "Minha conta"}</b><small>Conta pessoal</small></div><button className="logout-button" onClick={handleLogout}><LogOut size={15}/> Sair da conta</button></div></div></header>
       <div className={`dashboard page-${activePage}`}>{cloudError && <p className="cloud-error" role="alert">{cloudError}</p>}
         <section className="welcome-row"><div><p className="muted">Aqui está o resumo das suas finanças</p><h2>Bom dia! 👋</h2></div><button className="primary-button" onClick={() => openNew()}><Plus size={18}/>Nova transação</button></section>
         <section className="metrics-grid"><div className="balance-card"><div className="metric-heading">Saldo líquido registrado <Wallet size={18}/></div><strong className="balance-value">{money(totalIncome - totalExpenses)}</strong><p className="balance-foot">Seu dinheiro sob controle</p></div><Metric title="Entradas do mês" value={money(income)} note="Dinheiro que entrou" tone="green" icon={<ArrowDownLeft/>}/><Metric title="Saídas do mês" value={money(expenses)} note="Dinheiro que saiu" tone="amber" icon={<ArrowUpRight/>}/><Metric title="Economia mensal" value={money(income-expenses)} note="Entradas menos saídas" tone="blue" icon={<Wallet/>}/></section>
@@ -204,6 +239,34 @@ function Dashboard() {
               </article>; })}
             </div>
             <p className="goals-storage-note">Suas metas são sincronizadas com sua conta na nuvem e ficam disponíveis nos dispositivos em que você entrar.</p>
+          </div>
+        </section>
+
+        <section className="panel recurring-panel" id="recorrencias">
+          <div className="transactions-heading"><div><h3>Transações recorrentes</h3><p>Cadastre receitas e despesas que se repetem automaticamente</p></div><CalendarDays size={20}/></div>
+          <div className="recurring-content">
+            <form className="recurring-form" onSubmit={addRecurringTransaction}>
+              <h4>Nova recorrência</h4>
+              <div className="recurring-grid">
+                <label>Descrição<input required maxLength={100} value={recurringDescription} onChange={e=>setRecurringDescription(e.target.value)} placeholder="Ex.: Aluguel, salário, internet"/></label>
+                <label>Valor (R$)<input required type="number" min="0.01" step="0.01" value={recurringAmount} onChange={e=>setRecurringAmount(e.target.value)} placeholder="1500,00"/></label>
+                <label>Tipo<select value={recurringKind} onChange={e=>{const next=e.target.value as Kind;setRecurringKind(next);setRecurringCategory(next==="entrada"?"Renda":"Moradia");}}><option value="saída">Despesa</option><option value="entrada">Receita</option></select></label>
+                <label>Categoria<select value={recurringCategory} onChange={e=>setRecurringCategory(e.target.value)}>{categories.map(item=><option key={item} value={item}>{item}</option>)}</select></label>
+                <label>Frequência<select value={recurringFrequency} onChange={e=>setRecurringFrequency(e.target.value as "semanal" | "mensal" | "anual")}><option value="semanal">Toda semana</option><option value="mensal">Todo mês</option><option value="anual">Todo ano</option></select></label>
+                <label>Primeira ocorrência<input required type="date" value={recurringStart} onChange={e=>setRecurringStart(e.target.value)}/></label>
+                <label>Última ocorrência (opcional)<input type="date" min={recurringStart} value={recurringEnd} onChange={e=>setRecurringEnd(e.target.value)}/></label>
+                <label>Observação (opcional)<input maxLength={180} value={recurringNote} onChange={e=>setRecurringNote(e.target.value)} placeholder="Detalhes adicionais"/></label>
+              </div>
+              <button className="primary-button" type="submit" disabled={recurringBusy || !recurringDescription.trim() || !recurringAmount || (recurringEnd !== "" && recurringEnd < recurringStart)}>{recurringBusy ? "Salvando..." : "Adicionar recorrência"}</button>
+            </form>
+            <div className="recurring-list">
+              {recurringItems.length === 0 ? <p className="empty-state">Nenhuma recorrência cadastrada. Crie uma acima.</p> : recurringItems.map(item=><article className="recurring-card" key={item.id}>
+                <div className="recurring-card-main"><div><b>{item.description}</b><small>{item.kind==="entrada"?"Receita":"Despesa"} · {item.category} · {item.frequency==="semanal"?"Semanal":item.frequency==="mensal"?"Mensal":"Anual"}</small><small>Próxima ocorrência: {new Date(item.nextDate+"T12:00:00").toLocaleDateString("pt-BR")}{item.endDate ? " · Até " + new Date(item.endDate+"T12:00:00").toLocaleDateString("pt-BR") : ""}</small></div><strong className={item.kind==="entrada"?"income-text":""}>{money(item.amount)}</strong></div>
+                {item.note && <p className="recurring-note">{item.note}</p>}
+                <div className="recurring-actions"><span className={item.active?"recurring-status active":"recurring-status"}>{item.active?"Ativa":"Pausada"}</span><button type="button" className="secondary-button" onClick={()=>void toggleRecurring(item)}>{item.active?"Pausar":"Ativar"}</button><button type="button" className="secondary-button recurring-delete" onClick={()=>void deleteRecurring(item.id)}>Excluir</button></div>
+              </article>)}
+            </div>
+            <p className="recurring-footnote">As ocorrências vencidas são lançadas automaticamente nas transações quando você abre o aplicativo. As transações já geradas permanecem no histórico mesmo se você pausar ou excluir uma recorrência.</p>
           </div>
         </section>
         <section className="panel settings-panel" id="configuracoes"><div className="transactions-heading"><div><h3>Configurações da conta</h3><p>Informações e acesso da sua Conta Clara</p></div><Settings size={20}/></div><div className="settings-content">
