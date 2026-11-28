@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      dados_financeiros_usuario: {
+        Row: {
+          dados: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          dados?: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          dados?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       metas_financeiras: {
         Row: {
           created_at: string
