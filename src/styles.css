@@ -678,3 +678,44 @@
 @media(max-width:900px){.marketing-nav nav{gap:16px}.marketing-hero{gap:10px}.marketing-hero h1{font-size:51px}.marketing-features{grid-template-columns:repeat(2,1fr)}.marketing-resources{gap:35px}}
 @media(max-width:640px){.marketing-nav{height:70px;padding:0 17px}.marketing-nav nav{display:none}.marketing-login{padding:10px 12px;font-size:10px}.marketing-brand{font-size:17px}.marketing-brand-icon{width:36px;height:36px}.marketing-hero{display:flex;flex-direction:column;align-items:stretch;padding:55px 20px 70px;gap:12px}.marketing-hero h1{font-size:46px;letter-spacing:-2.7px}.marketing-copy>p{font-size:13px}.marketing-actions{gap:12px}.marketing-cta{min-height:48px;padding:0 15px;font-size:10px}.marketing-trust{gap:10px}.marketing-trust span{font-size:9px}.marketing-visual{height:370px;transform:scale(.86);transform-origin:top center;margin:10px -18px -32px}.mock-card{width:min(100%,360px)}.marketing-orbit{width:390px;height:390px}.float-top{right:0;top:12px}.float-bottom{left:0;bottom:10px}.marketing-scroll{left:20px;bottom:18px}.marketing-section{padding:68px 18px}.marketing-heading{margin-bottom:30px}.marketing-heading h2,.marketing-resources h2,.marketing-final h2{font-size:33px}.marketing-features{grid-template-columns:1fr 1fr;gap:9px}.marketing-feature{min-height:190px;padding:17px 13px}.marketing-feature h3{font-size:12px}.marketing-feature p{font-size:10px}.marketing-resources{padding:65px 20px;grid-template-columns:1fr;gap:28px}.marketing-module-list>div{padding:16px 2px}.marketing-module-list b{font-size:12px}.marketing-steps{grid-template-columns:1fr;gap:10px}.marketing-steps article{padding:19px}.marketing-steps h3{margin:12px 0 6px}.marketing-final{margin:0 12px 40px;padding:45px 15px;border-radius:18px}.marketing-footer{padding:23px 18px 28px;flex-wrap:wrap}.marketing-footer>p{order:3;width:100%;margin:0}.marketing-footer>small{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.marketing-page *{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
+
+
+/* Sombras consistentes para dar profundidade a todas as telas do Conta Clara */
+.finance-app .panel,
+.finance-app .balance-card,
+.finance-app .metric-card,
+.finance-app .settings-panel,
+.finance-app .category-report-panel,
+.finance-app .goals-panel,
+.finance-app .recurring-panel,
+.finance-app .category-budgets-panel,
+.finance-app .budget-history-report-panel,
+.finance-app .expense-forecast-panel,
+.finance-app .unusual-spending-panel,
+.finance-app .financial-assistant-panel,
+.finance-app .debts-panel,
+.finance-app .investments-panel,
+.finance-app .investment-income-panel,
+.finance-app .financial-independence-panel,
+.finance-app .retirement-panel,
+.finance-app [class$="-card"] {
+  box-shadow: 0 8px 24px rgba(25, 58, 42, 0.075), 0 2px 6px rgba(25, 58, 42, 0.035);
+}
+.finance-app .sidebar {
+  box-shadow: 5px 0 22px rgba(25, 58, 42, 0.045);
+}
+.finance-app .topbar {
+  box-shadow: 0 4px 18px rgba(25, 58, 42, 0.045);
+}
+.finance-app .panel:hover,
+.finance-app .metric-card:hover,
+.finance-app [class$="-card"]:hover {
+  box-shadow: 0 12px 30px rgba(25, 58, 42, 0.10), 0 3px 8px rgba(25, 58, 42, 0.045);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .finance-app .panel,
+  .finance-app .metric-card,
+  .finance-app [class$="-card"] {
+    transition: box-shadow 180ms ease, transform 180ms ease;
+  }
+}
