@@ -394,3 +394,30 @@
 .net-worth-chart-column>small{color:#87958d;font-size:9px;text-transform:capitalize}
 .net-worth-history-note{margin:12px 0 0;color:#87958d;font-size:9px;line-height:1.5}
 @media(max-width:650px){.net-worth-history-heading{display:grid}.net-worth-history-heading>span{text-align:left}.net-worth-chart{gap:4px}.net-worth-chart-column{grid-template-rows:auto 105px auto;gap:5px}.net-worth-chart-track{height:105px}.net-worth-chart-value{font-size:8px}.net-worth-chart-column>small{font-size:8px}}
+
+/* Controle de investimentos */
+.investments-panel{display:none;margin-top:17px;overflow:hidden}
+.page-planning .investments-panel{display:block}
+.investments-content{display:grid;gap:16px;padding:0 21px 22px}
+.investment-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.investment-summary>div{display:grid;gap:7px;padding:13px;border:1px solid #e6eee9;border-radius:10px;background:#f8fbf9}
+.investment-summary small{color:#7d8d83;font-size:9px}
+.investment-summary b{color:#293d32;font-size:14px}
+.investment-positive{color:#07875f!important}.investment-negative{color:#c34b4b!important}
+.investment-form{padding:15px;border:1px solid #e7eee9;border-radius:11px}
+.investment-form h4{margin:0 0 12px;color:#293d32;font-size:12px}
+.investment-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.investment-form-grid label,.investment-card-update label{display:grid;gap:6px;color:#68786e;font-size:10px;font-weight:700}
+.investment-form-grid input,.investment-form-grid select,.investment-card-update input{width:100%;height:37px;padding:0 10px;border:1px solid #e1eae4;border-radius:8px;background:#fff;color:#34463d;font-size:11px}
+.investment-list{display:grid;gap:10px}
+.investment-card{display:grid;gap:12px;padding:14px;border:1px solid #e8eee9;border-radius:10px;background:#fff}
+.investment-card-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.investment-card-heading b,.investment-card-heading small{display:block}
+.investment-card-heading b{color:#34463d;font-size:11px}
+.investment-card-heading small{margin-top:4px;color:#87958d;font-size:9px}
+.investment-card-heading strong{font-size:12px}
+.investment-card-values{display:flex;flex-wrap:wrap;gap:18px;color:#87958d;font-size:10px}
+.investment-card-values b{margin-left:4px;color:#34463d}
+.investment-card-update{display:grid;grid-template-columns:minmax(0,220px) 30px;align-items:end;gap:10px}
+.investment-storage-note{margin:0;color:#87958d;font-size:9px;line-height:1.6}
+@media(max-width:650px){.investments-content{padding-inline:15px}.investment-summary{grid-template-columns:1fr 1fr}.investment-summary b{font-size:12px}.investment-form-grid{grid-template-columns:1fr}.investment-card-heading{align-items:flex-start}.investment-card-values{display:grid;gap:7px}}
