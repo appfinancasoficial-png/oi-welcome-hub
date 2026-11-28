@@ -71,6 +71,9 @@ function Dashboard() {
   const [financialIndependenceExpense, setFinancialIndependenceExpense] = useState("3000");
   const [financialIndependenceRate, setFinancialIndependenceRate] = useState("4");
   const [financialIndependenceLoaded, setFinancialIndependenceLoaded] = useState(false);
+  const [retirementCurrentAge, setRetirementCurrentAge] = useState("30");
+  const [retirementTargetAge, setRetirementTargetAge] = useState("60");
+  const [retirementMonthlyIncome, setRetirementMonthlyIncome] = useState("3000");
   const [investmentName, setInvestmentName] = useState("");
   const [investmentInstitution, setInvestmentInstitution] = useState("");
   const [investmentCategory, setInvestmentCategory] = useState("Renda fixa");
@@ -246,6 +249,9 @@ function Dashboard() {
       const parsed = saved ? JSON.parse(saved) as { monthlyExpense?: string; withdrawalRate?: string } : {};
       setFinancialIndependenceExpense(typeof parsed.monthlyExpense === "string" && Number(parsed.monthlyExpense) > 0 ? parsed.monthlyExpense : "3000");
       setFinancialIndependenceRate(typeof parsed.withdrawalRate === "string" && Number(parsed.withdrawalRate) > 0 ? parsed.withdrawalRate : "4");
+      setRetirementCurrentAge(typeof parsed.currentAge === "string" ? parsed.currentAge : "30");
+      setRetirementTargetAge(typeof parsed.targetAge === "string" ? parsed.targetAge : "60");
+      setRetirementMonthlyIncome(typeof parsed.retirementIncome === "string" && Number(parsed.retirementIncome) > 0 ? parsed.retirementIncome : "3000");
     } catch {
       setFinancialIndependenceExpense("3000");
       setFinancialIndependenceRate("4");
@@ -253,8 +259,8 @@ function Dashboard() {
     setFinancialIndependenceLoaded(true);
   }, [session?.user.id]);
   useEffect(() => {
-    if (session && financialIndependenceLoaded) window.localStorage.setItem(`conta-clara-financial-independence:${session.user.id}`, JSON.stringify({ monthlyExpense: financialIndependenceExpense, withdrawalRate: financialIndependenceRate }));
-  }, [financialIndependenceExpense, financialIndependenceRate, financialIndependenceLoaded, session?.user.id]);
+    if (session && financialIndependenceLoaded) window.localStorage.setItem(`conta-clara-financial-independence:${session.user.id}`, JSON.stringify({ monthlyExpense: financialIndependenceExpense, withdrawalRate: financialIndependenceRate, currentAge: retirementCurrentAge, targetAge: retirementTargetAge, retirementIncome: retirementMonthlyIncome }));
+  }, [financialIndependenceExpense, financialIndependenceRate, retirementCurrentAge, retirementTargetAge, retirementMonthlyIncome, financialIndependenceLoaded, session?.user.id]);
   useEffect(() => {
     if (!session) return;
     setInvestmentIncomesLoaded(false);
@@ -367,6 +373,22 @@ function Dashboard() {
     const projectedProgress = requiredCapital > 0 ? Math.min(100, projectedPortfolio / requiredCapital * 100) : 0;
     return { monthlyExpense, withdrawalRate, annualExpense, currentPortfolio, requiredCapital, projectedPortfolio, progress, projectedProgress, capitalGap: Math.max(0, requiredCapital - currentPortfolio), projectedGap: Math.max(0, requiredCapital - projectedPortfolio) };
   }, [financialIndependenceExpense, financialIndependenceRate, investments, investmentIncomeProjection.balance]);
+  const retirementPlan = useMemo(() => {
+    const currentAge = Math.max(18, Math.min(100, Math.floor(Number(retirementCurrentAge) || 18)));
+    const targetAge = Math.max(18, Math.min(100, Math.floor(Number(retirementTargetAge) || 18)));
+    const monthlyIncome = Math.max(0, Number(retirementMonthlyIncome) || 0);
+    const annualWithdrawalRate = Math.max(0, Number(financialIndependenceRate) || 0);
+    const monthsUntilRetirement = Math.max(0, (targetAge - currentAge) * 12);
+    const requiredCapital = annualWithdrawalRate > 0 ? monthlyIncome * 12 / (annualWithdrawalRate / 100) : 0;
+    const currentCapital = investments.reduce((sum, item) => sum + item.currentValue, 0);
+    const monthlyContribution = Math.max(0, Number(incomeProjectionMonthly) || 0);
+    const annualReturn = Math.max(0, Number(incomeProjectionRate) || 0);
+    const monthlyRate = Math.pow(1 + annualReturn / 100, 1 / 12) - 1;
+    let projectedCapital = currentCapital;
+    for (let month = 0; month < Math.min(monthsUntilRetirement, 1200); month += 1) projectedCapital = projectedCapital * (1 + monthlyRate) + monthlyContribution;
+    const projectedMonthlyIncome = projectedCapital * (annualWithdrawalRate / 100) / 12;
+    return { currentAge, targetAge, monthlyIncome, monthsUntilRetirement, requiredCapital, currentCapital, projectedCapital, projectedMonthlyIncome, gap: Math.max(0, requiredCapital - projectedCapital), reached: requiredCapital > 0 && projectedCapital >= requiredCapital, valid: targetAge > currentAge && monthlyIncome > 0 && annualWithdrawalRate > 0 };
+  }, [retirementCurrentAge, retirementTargetAge, retirementMonthlyIncome, financialIndependenceRate, investments, incomeProjectionMonthly, incomeProjectionRate]);
   const financialIndependenceTimeline = useMemo(() => {
     const target = financialIndependencePlan.requiredCapital;
     const initial = financialIndependencePlan.currentPortfolio;
@@ -1008,6 +1030,25 @@ function Dashboard() {
                   <h5>Quando você poderá alcançar sua independência?</h5>
                   {!financialIndependenceTimeline.valid ? <p>Informe suas despesas e a taxa anual de retirada para estimar o prazo.</p> : financialIndependenceTimeline.reachedNow ? <p><strong>Sua carteira já atingiu o patrimônio estimado necessário!</strong> Considere revisar os valores, riscos e sustentabilidade das retiradas antes de tomar decisões.</p> : financialIndependenceTimeline.reachable ? <><div className="financial-independence-timeline-result"><strong>{Math.floor(financialIndependenceTimeline.months / 12)} anos e {financialIndependenceTimeline.months % 12} meses</strong><span>{financialIndependenceTimeline.months} meses estimados</span></div><p>Com aportes mensais de {money(Math.max(0, Number(incomeProjectionMonthly) || 0))} e rendimento anual hipotético de {Math.max(0, Number(incomeProjectionRate) || 0).toLocaleString("pt-BR")}% , você alcançaria aproximadamente {money(financialIndependenceTimeline.balance)}.</p></> : <p>Com os parâmetros atuais, a meta não é alcançada em até 100 anos. Aumentar os aportes ou rever as premissas pode alterar o prazo.</p>}
                   <p className="financial-independence-timeline-note">A estimativa usa a carteira atual, os aportes mensais e a taxa de rendimento da calculadora acima, com juros compostos e aportes no fim do mês. É uma simulação nominal, não uma previsão garantida.</p>
+                </div>
+                <div className="retirement-planner">
+                  <div className="investment-chart-heading"><h5>Planejamento de aposentadoria</h5><p>Simule a idade em que deseja parar de trabalhar e a renda mensal que gostaria de ter.</p></div>
+                  <div className="retirement-planner-fields">
+                    <label>Sua idade atual<input type="number" min="18" max="100" step="1" value={retirementCurrentAge} onChange={e=>setRetirementCurrentAge(e.target.value)}/></label>
+                    <label>Idade desejada para aposentadoria<input type="number" min="18" max="100" step="1" value={retirementTargetAge} onChange={e=>setRetirementTargetAge(e.target.value)}/></label>
+                    <label>Renda mensal desejada na aposentadoria (R$)<input type="number" min="1" step="0.01" value={retirementMonthlyIncome} onChange={e=>setRetirementMonthlyIncome(e.target.value)}/></label>
+                  </div>
+                  {retirementPlan.valid ? <>
+                    <div className="retirement-planner-stats">
+                      <div><small>Tempo até a aposentadoria</small><b>{Math.floor(retirementPlan.monthsUntilRetirement / 12)} anos</b></div>
+                      <div><small>Patrimônio necessário</small><b>{money(retirementPlan.requiredCapital)}</b></div>
+                      <div><small>Patrimônio projetado na idade escolhida</small><b>{money(retirementPlan.projectedCapital)}</b></div>
+                    </div>
+                    <div className="passive-income-progress-track" role="progressbar" aria-label="Progresso da meta de aposentadoria" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100, retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100))}><div style={{width:`${Math.min(100, retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100)}%`}}/></div>
+                    <p className="passive-income-progress-label">{retirementPlan.reached ? "Projeção alcança o patrimônio estimado necessário." : `Projeção cobre ${(retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100).toFixed(1).replace(".",",")}% do patrimônio necessário.`}</p>
+                    <p className="passive-income-goal-detail">Renda mensal estimada na aposentadoria: <strong>{money(retirementPlan.projectedMonthlyIncome)}</strong>. {retirementPlan.reached ? "Pelas premissas informadas, a meta seria alcançada." : `A diferença estimada seria de ${money(retirementPlan.gap)}.`}</p>
+                  </> : <p className="passive-income-goal-detail">Informe uma idade de aposentadoria maior que a idade atual, uma renda mensal positiva e uma taxa anual de retirada maior que zero.</p>}
+                  <p className="financial-independence-timeline-note">A projeção usa o patrimônio atual, os aportes mensais e o rendimento anual da calculadora acima. O valor é nominal e não considera inflação, impostos, taxas, benefícios do INSS, outras rendas ou mudanças na rentabilidade. Não é uma garantia de aposentadoria.</p>
                 </div>
                 <p className="investment-simulator-note">Cálculo simplificado: despesas mensais × 12 ÷ taxa anual de retirada. A taxa de 4% é apenas uma referência ilustrativa, não uma regra segura ou garantia. O modelo não considera impostos, custos, inflação, longevidade, volatilidade, variação dos gastos ou mudanças na carteira. Ajuste as despesas para o padrão de vida que deseja financiar.</p>
               </div>
