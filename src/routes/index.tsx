@@ -12,6 +12,7 @@ type Goal = { id: string; name: string; target: number; saved: number; deadline:
 type RecurringTransaction = { id: string; description: string; amount: number; kind: Kind; category: string; note: string; frequency: "semanal" | "mensal" | "anual"; startDate: string; endDate: string; nextDate: string; active: boolean };
 type CategoryBudget = { id: string; category: string; month: string; limit: number };
 type Asset = { id: string; name: string; category: string; value: number };
+type Investment = { id: string; name: string; institution: string; category: string; investedAmount: number; currentValue: number };
 type NetWorthSnapshot = { month: string; assets: number; debts: number; netWorth: number };
 type Debt = { id: string; name: string; creditor: string; originalAmount: number; remainingAmount: number; installmentAmount: number; installmentsTotal: number; installmentsPaid: number; dueDate: string; extraMonthly?: number };
 const categories = ["Alimentação", "Moradia", "Transporte", "Saúde", "Lazer", "Renda", "Renda extra", "Educação", "Outros"];
@@ -49,6 +50,13 @@ function Dashboard() {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [debts, setDebts] = useState<Debt[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
+  const [investments, setInvestments] = useState<Investment[]>([]);
+  const [investmentsLoaded, setInvestmentsLoaded] = useState(false);
+  const [investmentName, setInvestmentName] = useState("");
+  const [investmentInstitution, setInvestmentInstitution] = useState("");
+  const [investmentCategory, setInvestmentCategory] = useState("Renda fixa");
+  const [investmentAmount, setInvestmentAmount] = useState("");
+  const [investmentCurrentValue, setInvestmentCurrentValue] = useState("");
   const [assetsLoaded, setAssetsLoaded] = useState(false);
   const [netWorthSnapshots, setNetWorthSnapshots] = useState<NetWorthSnapshot[]>([]);
   const [netWorthSnapshotsLoaded, setNetWorthSnapshotsLoaded] = useState(false);
@@ -179,6 +187,17 @@ function Dashboard() {
     setAssetsLoaded(true);
   }, [session?.user.id]);
   useEffect(() => { if (session && assetsLoaded) window.localStorage.setItem(`conta-clara-assets:${session.user.id}`, JSON.stringify(assets)); }, [assets, assetsLoaded, session?.user.id]);
+  useEffect(() => {
+    if (!session) return;
+    setInvestmentsLoaded(false);
+    try {
+      const raw = window.localStorage.getItem(`conta-clara-investments:${session.user.id}`);
+      const parsed = raw ? JSON.parse(raw) as Investment[] : [];
+      setInvestments(Array.isArray(parsed) ? parsed.filter(item => item && typeof item.id === "string" && typeof item.name === "string" && Number.isFinite(item.investedAmount) && item.investedAmount >= 0 && Number.isFinite(item.currentValue) && item.currentValue >= 0) : []);
+    } catch { setInvestments([]); }
+    setInvestmentsLoaded(true);
+  }, [session?.user.id]);
+  useEffect(() => { if (session && investmentsLoaded) window.localStorage.setItem(`conta-clara-investments:${session.user.id}`, JSON.stringify(investments)); }, [investments, investmentsLoaded, session?.user.id]);
   useEffect(() => {
     if (!session) return;
     setNetWorthSnapshotsLoaded(false);
@@ -418,6 +437,16 @@ function Dashboard() {
     setAssetName(""); setAssetValue("");
   }
   function updateAsset(id: string, value: number) { setAssets(current => current.map(asset => asset.id === id ? { ...asset, value: Math.max(0, value) } : asset)); }
+  function addInvestment(e: FormEvent) {
+    e.preventDefault();
+    const investedAmount = Number(investmentAmount.replace(",", "."));
+    const currentValue = Number(investmentCurrentValue.replace(",", "."));
+    if (!investmentName.trim() || !Number.isFinite(investedAmount) || investedAmount <= 0 || !Number.isFinite(currentValue) || currentValue < 0) return;
+    setInvestments(current => [...current, { id: crypto.randomUUID(), name: investmentName.trim(), institution: investmentInstitution.trim(), category: investmentCategory, investedAmount, currentValue }]);
+    setInvestmentName(""); setInvestmentInstitution(""); setInvestmentAmount(""); setInvestmentCurrentValue("");
+  }
+  function updateInvestment(id: string, currentValue: number) { setInvestments(current => current.map(item => item.id === id ? { ...item, currentValue: Math.max(0, currentValue) } : item)); }
+  function deleteInvestment(id: string) { if (!confirm("Deseja excluir este investimento do acompanhamento?")) return; setInvestments(current => current.filter(item => item.id !== id)); }
   function deleteAsset(id: string) { if (!confirm("Deseja excluir este bem do seu patrimônio?")) return; setAssets(current => current.filter(asset => asset.id !== id)); }
   function updateDebt(id: string, changes: Partial<Debt>) {
     setDebts(current => current.map(debt => debt.id === id ? { ...debt, ...changes } : debt));
@@ -638,6 +667,40 @@ function Dashboard() {
               <button type="button" className="goal-delete" onClick={()=>deleteAsset(asset.id)} aria-label={`Excluir ${asset.name}`}><Trash2 size={16}/></button>
             </article>)}</div>
             <p className="asset-storage-note">Os bens ficam salvos neste navegador e vinculados à conta conectada, assim como o controle de dívidas. Não são saldos bancários sincronizados automaticamente.</p>
+          </div>
+        </section>
+        <section className="panel investments-panel" id="investimentos">
+          <div className="transactions-heading"><div><h3>Meus investimentos</h3><p>Acompanhe aplicações, rendimentos e rentabilidade</p></div><ChartNoAxesCombined size={20}/></div>
+          <div className="investments-content">
+            <div className="investment-summary">
+              <div><small>Total investido</small><b>{money(investments.reduce((sum, item) => sum + item.investedAmount, 0))}</b></div>
+              <div><small>Valor atual</small><b>{money(investments.reduce((sum, item) => sum + item.currentValue, 0))}</b></div>
+              <div className={investments.reduce((sum, item) => sum + item.currentValue - item.investedAmount, 0) >= 0 ? "investment-positive" : "investment-negative"}><small>Rendimento total</small><b>{money(investments.reduce((sum, item) => sum + item.currentValue - item.investedAmount, 0))}</b></div>
+              <div><small>Rentabilidade total</small><b>{investments.reduce((sum, item) => sum + item.investedAmount, 0) > 0 ? ((investments.reduce((sum, item) => sum + item.currentValue - item.investedAmount, 0) / investments.reduce((sum, item) => sum + item.investedAmount, 0)) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + "%" : "—"}</b></div>
+            </div>
+            <form className="investment-form" onSubmit={addInvestment}>
+              <h4>Cadastrar aplicação</h4>
+              <div className="investment-form-grid">
+                <label>Nome da aplicação<input required maxLength={80} value={investmentName} onChange={e=>setInvestmentName(e.target.value)} placeholder="Ex.: CDB, Tesouro Selic, ações"/></label>
+                <label>Instituição (opcional)<input maxLength={80} value={investmentInstitution} onChange={e=>setInvestmentInstitution(e.target.value)} placeholder="Banco ou corretora"/></label>
+                <label>Tipo<select value={investmentCategory} onChange={e=>setInvestmentCategory(e.target.value)}><option>Renda fixa</option><option>Ações</option><option>Fundos imobiliários</option><option>Fundos de investimento</option><option>Criptomoedas</option><option>Previdência</option><option>Outros</option></select></label>
+                <label>Valor investido (R$)<input required type="number" min="0.01" step="0.01" value={investmentAmount} onChange={e=>setInvestmentAmount(e.target.value)} placeholder="1000,00"/></label>
+                <label>Valor atual (R$)<input required type="number" min="0" step="0.01" value={investmentCurrentValue} onChange={e=>setInvestmentCurrentValue(e.target.value)} placeholder="1050,00"/></label>
+              </div>
+              <button className="primary-button" type="submit" disabled={!investmentName.trim() || !investmentAmount || !investmentCurrentValue || Number(investmentAmount) <= 0 || Number(investmentCurrentValue) < 0}>Adicionar investimento</button>
+            </form>
+            <div className="investment-list">
+              {!investmentsLoaded ? <p className="empty-state">Carregando investimentos...</p> : investments.length === 0 ? <p className="empty-state">Nenhuma aplicação cadastrada. Adicione seu primeiro investimento acima.</p> : investments.map(item => {
+                const gain = item.currentValue - item.investedAmount;
+                const percent = item.investedAmount > 0 ? gain / item.investedAmount * 100 : 0;
+                return <article className="investment-card" key={item.id}>
+                  <div className="investment-card-heading"><div><b>{item.name}</b><small>{item.category}{item.institution ? ` · ${item.institution}` : ""}</small></div><strong className={gain >= 0 ? "investment-positive" : "investment-negative"}>{gain >= 0 ? "+" : ""}{money(gain)}</strong></div>
+                  <div className="investment-card-values"><span>Investido <b>{money(item.investedAmount)}</b></span><span>Rentabilidade <b className={gain >= 0 ? "investment-positive" : "investment-negative"}>{percent >= 0 ? "+" : ""}{percent.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</b></span></div>
+                  <div className="investment-card-update"><label>Valor atual (R$)<input type="number" min="0" step="0.01" value={item.currentValue} onChange={e=>updateInvestment(item.id,Number(e.target.value)||0)}/></label><button type="button" className="goal-delete" onClick={()=>deleteInvestment(item.id)} aria-label={`Excluir ${item.name}`}><Trash2 size={16}/></button></div>
+                </article>;
+              })}
+            </div>
+            <p className="investment-storage-note">Os dados ficam salvos neste navegador e vinculados à conta conectada. Os valores não são atualizados automaticamente pela instituição financeira. Para evitar duplicidade no patrimônio, não cadastre a mesma aplicação também como bem na seção “Meu patrimônio”.</p>
           </div>
         </section>
         <section className="panel debts-panel" id="dividas">
