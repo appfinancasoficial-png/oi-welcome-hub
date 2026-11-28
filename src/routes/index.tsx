@@ -14,6 +14,7 @@ type CategoryBudget = { id: string; category: string; month: string; limit: numb
 type Asset = { id: string; name: string; category: string; value: number };
 type Investment = { id: string; name: string; institution: string; category: string; investedAmount: number; currentValue: number; maturityDate?: string; annualYield?: number };
 type InvestmentSnapshot = { month: string; invested: number; current: number; gain: number; returnPercent: number };
+type InvestmentIncome = { id: string; investmentId: string; date: string; amount: number; kind: "dividendo" | "juros" | "rendimento"; note: string };
 type NetWorthSnapshot = { month: string; assets: number; debts: number; netWorth: number };
 type Debt = { id: string; name: string; creditor: string; originalAmount: number; remainingAmount: number; installmentAmount: number; installmentsTotal: number; installmentsPaid: number; dueDate: string; extraMonthly?: number };
 const categories = ["Alimentação", "Moradia", "Transporte", "Saúde", "Lazer", "Renda", "Renda extra", "Educação", "Outros"];
@@ -55,6 +56,13 @@ function Dashboard() {
   const [investmentsLoaded, setInvestmentsLoaded] = useState(false);
   const [investmentSnapshots, setInvestmentSnapshots] = useState<InvestmentSnapshot[]>([]);
   const [investmentSnapshotsLoaded, setInvestmentSnapshotsLoaded] = useState(false);
+  const [investmentIncomes, setInvestmentIncomes] = useState<InvestmentIncome[]>([]);
+  const [investmentIncomesLoaded, setInvestmentIncomesLoaded] = useState(false);
+  const [incomeInvestmentId, setIncomeInvestmentId] = useState("");
+  const [incomeDate, setIncomeDate] = useState(localDateInput);
+  const [incomeAmount, setIncomeAmount] = useState("");
+  const [incomeKind, setIncomeKind] = useState<InvestmentIncome["kind"]>("dividendo");
+  const [incomeNote, setIncomeNote] = useState("");
   const [investmentName, setInvestmentName] = useState("");
   const [investmentInstitution, setInvestmentInstitution] = useState("");
   const [investmentCategory, setInvestmentCategory] = useState("Renda fixa");
@@ -213,6 +221,17 @@ function Dashboard() {
   useEffect(() => { if (session && investmentsLoaded) window.localStorage.setItem(`conta-clara-investments:${session.user.id}`, JSON.stringify(investments)); }, [investments, investmentsLoaded, session?.user.id]);
   useEffect(() => {
     if (!session) return;
+    setInvestmentIncomesLoaded(false);
+    try {
+      const raw = window.localStorage.getItem(`conta-clara-investment-incomes:${session.user.id}`);
+      const parsed = raw ? JSON.parse(raw) as InvestmentIncome[] : [];
+      setInvestmentIncomes(Array.isArray(parsed) ? parsed.filter(item => item && typeof item.id === "string" && typeof item.investmentId === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(item.date) && Number.isFinite(item.amount) && item.amount > 0 && ["dividendo","juros","rendimento"].includes(item.kind)) : []);
+    } catch { setInvestmentIncomes([]); }
+    setInvestmentIncomesLoaded(true);
+  }, [session?.user.id]);
+  useEffect(() => { if (session && investmentIncomesLoaded) window.localStorage.setItem(`conta-clara-investment-incomes:${session.user.id}`, JSON.stringify(investmentIncomes)); }, [investmentIncomes, investmentIncomesLoaded, session?.user.id]);
+  useEffect(() => {
+    if (!session) return;
     setInvestmentSnapshotsLoaded(false);
     try {
       const raw = window.localStorage.getItem(`conta-clara-investment-history:${session.user.id}`);
@@ -268,6 +287,14 @@ function Dashboard() {
     });
     return Array.from(totals.values()).sort((a, b) => b.current - a.current);
   }, [investments]);
+  const investmentIncomeSummary = useMemo(() => {
+    const currentMonth = localDateInput().slice(0, 7);
+    const total = investmentIncomes.reduce((sum, item) => sum + item.amount, 0);
+    const monthTotal = investmentIncomes.filter(item => item.date.slice(0, 7) === currentMonth).reduce((sum, item) => sum + item.amount, 0);
+    const byInvestment = investments.map(investment => ({ name: investment.name, amount: investmentIncomes.filter(item => item.investmentId === investment.id).reduce((sum, item) => sum + item.amount, 0) })).filter(item => item.amount > 0).sort((a,b) => b.amount-a.amount);
+    const months = Array.from({length:6},(_,index)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-5+index);const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;return {month:key,label:d.toLocaleDateString("pt-BR",{month:"short",year:"2-digit"}).replace(".",""),amount:investmentIncomes.filter(item=>item.date.slice(0,7)===key).reduce((sum,item)=>sum+item.amount,0)};});
+    return { total, monthTotal, byInvestment, months };
+  }, [investmentIncomes, investments]);
   const investmentHistoryData = useMemo(() => investmentSnapshots.slice(-6).map(item => ({
     ...item,
     monthLabel: new Date(Number(item.month.slice(0, 4)), Number(item.month.slice(5, 7)) - 1, 1).toLocaleDateString("pt-BR", { month: "short", year: "2-digit" }).replace(".", ""),
@@ -461,7 +488,8 @@ function Dashboard() {
     ...recurringItems.filter(item => item.active).map(item => ({ date: item.nextDate, title: item.description, amount: item.amount, kind: item.kind, source: "Próxima recorrência" })),
     ...goals.filter(goal => goal.deadline).map(goal => ({ date: goal.deadline, title: goal.name, amount: goal.target, kind: "meta" as const, source: "Prazo de meta" })),
     ...investments.filter(item => item.maturityDate).map(item => ({ date: item.maturityDate!, title: item.name, amount: item.currentValue, kind: "investimento" as const, source: "Vencimento de investimento" })),
-  ].filter(event => event.date.slice(0, 7) === calendarMonth).sort((a, b) => a.date.localeCompare(b.date)), [items, recurringItems, goals, investments, calendarMonth]);
+    ...investmentIncomes.map(item => ({ date: item.date, title: investments.find(investment => investment.id === item.investmentId)?.name || "Investimento", amount: item.amount, kind: "rendimento" as const, source: item.kind === "dividendo" ? "Dividendo recebido" : item.kind === "juros" ? "Juros recebidos" : "Rendimento recebido" })),
+  ].filter(event => event.date.slice(0, 7) === calendarMonth).sort((a, b) => a.date.localeCompare(b.date)), [items, recurringItems, goals, investments, investmentIncomes, calendarMonth]);
   const calendarCells = useMemo(() => {
     const [year, month] = calendarMonth.split("-").map(Number);
     const offset = (new Date(year, month - 1, 1).getDay() + 6) % 7;
@@ -532,6 +560,14 @@ function Dashboard() {
     setInvestmentName(""); setInvestmentInstitution(""); setInvestmentAmount(""); setInvestmentCurrentValue(""); setInvestmentMaturityDate(""); setInvestmentAnnualYield("");
   }
   function updateInvestment(id: string, currentValue: number) { setInvestments(current => current.map(item => item.id === id ? { ...item, currentValue: Math.max(0, currentValue) } : item)); }
+  function addInvestmentIncome(e: FormEvent) {
+    e.preventDefault();
+    const amount = Number(incomeAmount.replace(",", "."));
+    if (!incomeInvestmentId || !investments.some(item => item.id === incomeInvestmentId) || !incomeDate || !Number.isFinite(amount) || amount <= 0) return;
+    setInvestmentIncomes(current => [...current, { id: crypto.randomUUID(), investmentId: incomeInvestmentId, date: incomeDate, amount, kind: incomeKind, note: incomeNote.trim() }].sort((a,b) => b.date.localeCompare(a.date)));
+    setIncomeAmount(""); setIncomeNote(""); setIncomeDate(localDateInput());
+  }
+  function deleteInvestmentIncome(id: string) { if (!confirm("Deseja excluir este rendimento registrado?")) return; setInvestmentIncomes(current => current.filter(item => item.id !== id)); }
   function deleteInvestment(id: string) { if (!confirm("Deseja excluir este investimento do acompanhamento?")) return; setInvestments(current => current.filter(item => item.id !== id)); }
   function deleteAsset(id: string) { if (!confirm("Deseja excluir este bem do seu patrimônio?")) return; setAssets(current => current.filter(asset => asset.id !== id)); }
   function updateDebt(id: string, changes: Partial<Debt>) {
@@ -838,6 +874,31 @@ function Dashboard() {
                 </article>;
               })}
             </div>
+            <section className="investment-income-panel">
+              <div className="investment-chart-heading"><h4>Dividendos e rendimentos recebidos</h4><p>Registre os valores que cada aplicação efetivamente pagou e acompanhe sua renda ao longo do tempo.</p></div>
+              <div className="investment-income-summary">
+                <div><small>Recebido neste mês</small><b>{money(investmentIncomeSummary.monthTotal)}</b></div>
+                <div><small>Total recebido</small><b>{money(investmentIncomeSummary.total)}</b></div>
+                <div><small>Registros</small><b>{investmentIncomes.length}</b></div>
+              </div>
+              <form className="investment-income-form" onSubmit={addInvestmentIncome}>
+                <label>Investimento<select required value={incomeInvestmentId} onChange={e=>setIncomeInvestmentId(e.target.value)}><option value="">Selecione uma aplicação</option>{investments.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                <label>Tipo<select value={incomeKind} onChange={e=>setIncomeKind(e.target.value as InvestmentIncome["kind"])}><option value="dividendo">Dividendo</option><option value="juros">Juros</option><option value="rendimento">Outro rendimento</option></select></label>
+                <label>Data do recebimento<input type="date" required value={incomeDate} onChange={e=>setIncomeDate(e.target.value)}/></label>
+                <label>Valor recebido (R$)<input type="number" required min="0.01" step="0.01" value={incomeAmount} onChange={e=>setIncomeAmount(e.target.value)} placeholder="Ex.: 35,00"/></label>
+                <label className="investment-income-note-field">Observação (opcional)<input maxLength={120} value={incomeNote} onChange={e=>setIncomeNote(e.target.value)} placeholder="Ex.: pagamento mensal"/></label>
+                <button className="primary-button" type="submit" disabled={!investments.length || !incomeInvestmentId || !incomeAmount || Number(incomeAmount)<=0}>Registrar recebimento</button>
+              </form>
+              <div className="investment-income-chart">
+                <div className="investment-chart-heading"><h4>Rendimentos por mês</h4><p>Últimos seis meses</p></div>
+                <div className="investment-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={investmentIncomeSummary.months} margin={{top:8,right:8,left:4,bottom:0}}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="label" tick={{fontSize:10}}/><YAxis tick={{fontSize:9}} tickFormatter={value=>`R$ ${Number(value).toLocaleString("pt-BR",{maximumFractionDigits:0})}`}/><Tooltip formatter={value=>money(Number(value))}/><Bar dataKey="amount" name="Recebido" fill="#07966d" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer></div>
+              </div>
+              <div className="investment-income-list">
+                <h4>Histórico de recebimentos</h4>
+                {!investmentIncomesLoaded ? <p className="empty-state">Carregando recebimentos...</p> : investmentIncomes.length===0 ? <p className="empty-state">Nenhum dividendo ou rendimento registrado ainda.</p> : investmentIncomes.map(item=><article className="investment-income-row" key={item.id}><div><b>{investments.find(investment=>investment.id===item.investmentId)?.name || "Investimento removido"}</b><small>{new Date(item.date+"T12:00:00").toLocaleDateString("pt-BR")} · {item.kind==="dividendo"?"Dividendo":item.kind==="juros"?"Juros":"Rendimento"}{item.note ? ` · ${item.note}` : ""}</small></div><strong>{money(item.amount)}</strong><button type="button" className="goal-delete" onClick={()=>deleteInvestmentIncome(item.id)} aria-label="Excluir recebimento"><Trash2 size={16}/></button></article>)}
+              </div>
+              <p className="investment-simulator-note">Registre apenas valores efetivamente recebidos. Este controle é separado da valorização do investimento e não atualiza automaticamente sua carteira nem importa pagamentos da corretora. Os registros ficam neste navegador, vinculados à conta.</p>
+            </section>
             <p className="investment-storage-note">Os dados ficam salvos neste navegador e vinculados à conta conectada. Vencimentos aparecem no calendário financeiro. Projeções usam a taxa anual informada e são estimativas brutas; os valores não são atualizados automaticamente pela instituição financeira. Para evitar duplicidade no patrimônio, não cadastre a mesma aplicação também como bem na seção “Meu patrimônio”.</p>
           </div>
         </section>
@@ -928,7 +989,7 @@ function Dashboard() {
               <div className="calendar-toolbar"><div><h4>Calendário financeiro</h4><p>Vencimentos, lançamentos e prazos das suas metas</p></div><div className="calendar-month-controls"><button type="button" aria-label="Mês anterior" onClick={() => changeCalendarMonth(-1)}>‹</button><strong>{new Date(Number(calendarMonth.slice(0,4)),Number(calendarMonth.slice(5,7))-1,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}</strong><button type="button" aria-label="Próximo mês" onClick={() => changeCalendarMonth(1)}>›</button></div></div>
               <div className="calendar-grid calendar-weekdays">{["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(day=><span key={day}>{day}</span>)}</div>
               <div className="calendar-grid calendar-days">{calendarCells.map((day,index)=>day ? <button type="button" key={day} className={`calendar-day ${selectedCalendarDay===day?"selected":""} ${day===localDateInput()?"today":""}`} onClick={()=>setSelectedCalendarDay(day)}><span>{Number(day.slice(8,10))}</span>{calendarEvents.some(event=>event.date===day) && <i/>}</button> : <span className="calendar-day empty" key={`empty-${index}`}/>)}</div>
-              <div className="calendar-day-details"><b>{new Date(selectedCalendarDay+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</b>{selectedDayEvents.length ? selectedDayEvents.map((event,index)=><div className="calendar-event" key={`${event.source}-${event.title}-${index}`}><span className={event.kind==="entrada"?"calendar-event-income":event.kind==="meta"?"calendar-event-goal":"calendar-event-expense"}/><div><strong>{event.title}</strong><small>{event.source} · {event.kind==="entrada"?"Receita":event.kind==="meta"?"Meta":event.kind==="investimento"?"Vencimento":"Despesa"}</small></div><b>{money(event.amount)}</b></div>) : <p>Nenhum compromisso registrado para este dia.</p>}</div>
+              <div className="calendar-day-details"><b>{new Date(selectedCalendarDay+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</b>{selectedDayEvents.length ? selectedDayEvents.map((event,index)=><div className="calendar-event" key={`${event.source}-${event.title}-${index}`}><span className={event.kind==="entrada"?"calendar-event-income":event.kind==="meta"?"calendar-event-goal":"calendar-event-expense"}/><div><strong>{event.title}</strong><small>{event.source} · {event.kind==="entrada"?"Receita":event.kind==="meta"?"Meta":event.kind==="investimento"?"Vencimento":event.kind==="rendimento"?"Rendimento":"Despesa"}</small></div><b>{money(event.amount)}</b></div>) : <p>Nenhum compromisso registrado para este dia.</p>}</div>
               <div className="calendar-legend"><span><i className="calendar-event-expense"/>Despesas</span><span><i className="calendar-event-income"/>Receitas</span><span><i className="calendar-event-goal"/>Metas</span></div>
               <p className="calendar-note">O calendário reúne transações registradas, próxima ocorrência das recorrências ativas e prazos das metas. Cadastre vencimentos como recorrências para acompanhá-los aqui.</p>
             </section>
