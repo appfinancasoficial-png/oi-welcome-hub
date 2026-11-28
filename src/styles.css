@@ -357,3 +357,23 @@
 
 /* Simulador de quitação */
 .debt-simulator{margin-top:16px;padding:14px;border:1px solid #e4eee8;border-radius:11px;background:#f8fbf9}.debt-simulator-heading{display:grid;gap:4px;margin-bottom:12px}.debt-simulator-heading b{color:#263a30;font-size:11px}.debt-simulator-heading small,.debt-simulator>p{color:#87958d;font-size:9px;line-height:1.5}.debt-simulator>label{display:block;max-width:260px;color:#64746b;font-size:10px;font-weight:700}.debt-simulator>label input{display:block;width:100%;height:37px;margin-top:6px;padding:0 10px;border:1px solid #e1eae4;border-radius:8px;background:#fff;color:#34463d;font-size:11px}.debt-simulation-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:13px}.debt-simulation-results>div{display:grid;gap:5px;padding:10px;border-radius:9px;background:#fff}.debt-simulation-results small,.debt-simulation-results span{color:#87958d;font-size:9px}.debt-simulation-results b{color:#263a30;font-size:13px}.debt-simulation-results>div:last-child b{color:#07875f}.debt-simulator>p{margin:11px 0 0}@media(max-width:650px){.debt-simulation-results{grid-template-columns:1fr}.debt-simulation-results>div{grid-template-columns:1fr auto;align-items:center}.debt-simulation-results span{grid-column:1/-1}}
+/* Controle de patrimonio */
+.assets-content{display:grid;gap:16px}
+.net-worth-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.net-worth-summary>div{display:grid;gap:7px;padding:14px;border:1px solid #e6eee9;border-radius:11px;background:#f8fbf9}
+.net-worth-summary small{color:#7d8d83;font-size:10px}
+.net-worth-summary b{color:#293d32;font-size:17px}
+.net-worth-summary .net-worth-total{background:#edf8f2;border-color:#d6eee0}
+.net-worth-summary .net-worth-total b{color:#07875f}
+.asset-form{padding:15px;border:1px solid #e7eee9;border-radius:11px}
+.asset-form h4{margin:0 0 12px;color:#293d32;font-size:12px}
+.asset-form-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px;margin-bottom:12px}
+.asset-form-grid label,.asset-card label{display:grid;gap:6px;color:#68786e;font-size:10px;font-weight:700}
+.asset-form-grid input,.asset-form-grid select,.asset-card input{width:100%;height:37px;padding:0 10px;border:1px solid #e1eae4;border-radius:8px;background:#fff;color:#34463d;font-size:11px}
+.asset-list{display:grid;gap:8px}
+.asset-card{display:grid;grid-template-columns:1fr minmax(130px,190px) 30px;align-items:center;gap:12px;padding:12px;border:1px solid #e8eee9;border-radius:10px}
+.asset-card-name{display:grid;gap:4px}
+.asset-card-name b{color:#34463d;font-size:11px}
+.asset-card-name small{color:#87958d;font-size:9px}
+.asset-storage-note{margin:0;color:#87958d;font-size:9px;line-height:1.5}
+@media(max-width:650px){.net-worth-summary{grid-template-columns:1fr}.net-worth-summary b{font-size:15px}.asset-form-grid{grid-template-columns:1fr}.asset-card{grid-template-columns:1fr 30px}.asset-card label{grid-column:1/-1;grid-row:2}.asset-card button{grid-column:2;grid-row:1}}
