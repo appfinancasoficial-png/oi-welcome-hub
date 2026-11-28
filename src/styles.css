@@ -1018,3 +1018,142 @@
 .finance-app[data-theme="dark"] .table-scroll td:last-child{box-shadow:-8px 0 12px -10px rgba(0,0,0,.8)}
 .finance-app[data-theme="dark"] .chart-panel .recharts-cartesian-axis-tick-value{fill:#a6b9ab}
 @media(prefers-reduced-motion:reduce){.finance-app[data-theme="dark"] *{scroll-behavior:auto}}
+
+
+/* Glassmorphism elegante: transparência, desfoque e bordas luminosas */
+.finance-app .main-content {
+  background:
+    radial-gradient(ellipse at 14% 8%, rgba(166, 222, 188, .25), transparent 36%),
+    radial-gradient(ellipse at 88% 24%, rgba(205, 235, 216, .28), transparent 40%),
+    linear-gradient(145deg, #f4faf6 0%, #edf6f0 52%, #f7faf8 100%);
+}
+.finance-app .sidebar,
+.finance-app .topbar {
+  background: rgba(255, 255, 255, .76);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+  border-color: rgba(210, 230, 217, .78);
+}
+.finance-app .panel,
+.finance-app .metric-card,
+.finance-app .settings-panel,
+.finance-app .transactions-panel,
+.finance-app .category-report-panel,
+.finance-app [class*="-panel"] {
+  background: rgba(255, 255, 255, .72);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(14px) saturate(135%);
+  border: 1px solid rgba(255, 255, 255, .88);
+  box-shadow: 0 10px 30px rgba(30, 75, 49, .075), inset 0 1px 0 rgba(255, 255, 255, .72);
+}
+.finance-app .metric-card,
+.finance-app .panel {
+  border-radius: 17px;
+}
+.finance-app .balance-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .18);
+  box-shadow: 0 12px 30px rgba(18, 68, 47, .18), inset 0 1px 0 rgba(255, 255, 255, .16);
+}
+.finance-app .icon-button,
+.finance-app .secondary-button,
+.finance-app .period-pill,
+.finance-app .mobile-menu-button {
+  background: rgba(255, 255, 255, .68);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.finance-app .notification-popover,
+.finance-app .transaction-modal {
+  background: rgba(255, 255, 255, .88);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, .9);
+  box-shadow: 0 24px 70px rgba(22, 58, 39, .2);
+}
+.finance-app .nav-link.active {
+  background: rgba(221, 244, 230, .78);
+  box-shadow: inset 0 0 0 1px rgba(177, 220, 192, .48);
+}
+@supports not ((backdrop-filter: blur(1px))) {
+  .finance-app .sidebar,
+  .finance-app .topbar,
+  .finance-app .panel,
+  .finance-app .metric-card,
+  .finance-app .settings-panel,
+  .finance-app .transactions-panel,
+  .finance-app .notification-popover,
+  .finance-app .transaction-modal {
+    background-color: #fff;
+  }
+}
+/* Vidro escuro com contraste preservado no tema premium */
+.finance-app[data-theme="dark"] .main-content {
+  background:
+    radial-gradient(ellipse at 14% 8%, rgba(31, 112, 75, .2), transparent 38%),
+    radial-gradient(ellipse at 88% 24%, rgba(40, 91, 62, .16), transparent 42%),
+    linear-gradient(145deg, #14221a 0%, #101a16 58%, #17251d 100%);
+}
+.finance-app[data-theme="dark"] .sidebar,
+.finance-app[data-theme="dark"] .topbar {
+  background: rgba(18, 30, 24, .78);
+  border-color: rgba(65, 91, 72, .62);
+  -webkit-backdrop-filter: blur(20px) saturate(130%);
+  backdrop-filter: blur(20px) saturate(130%);
+}
+.finance-app[data-theme="dark"] .panel,
+.finance-app[data-theme="dark"] .metric-card,
+.finance-app[data-theme="dark"] .settings-panel,
+.finance-app[data-theme="dark"] .transactions-panel,
+.finance-app[data-theme="dark"] .category-report-panel,
+.finance-app[data-theme="dark"] [class*="-panel"] {
+  background: rgba(26, 42, 33, .78);
+  border: 1px solid rgba(91, 126, 99, .35);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .2), inset 0 1px 0 rgba(255, 255, 255, .035);
+  -webkit-backdrop-filter: blur(16px) saturate(125%);
+  backdrop-filter: blur(16px) saturate(125%);
+}
+.finance-app[data-theme="dark"] .icon-button,
+.finance-app[data-theme="dark"] .secondary-button,
+.finance-app[data-theme="dark"] .period-pill,
+.finance-app[data-theme="dark"] .mobile-menu-button {
+  background: rgba(32, 49, 38, .76);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.finance-app[data-theme="dark"] .notification-popover,
+.finance-app[data-theme="dark"] .transaction-modal {
+  background: rgba(26, 42, 33, .92);
+  border: 1px solid rgba(91, 126, 99, .48);
+  -webkit-backdrop-filter: blur(24px) saturate(130%);
+  backdrop-filter: blur(24px) saturate(130%);
+}
+.finance-app[data-theme="dark"] .nav-link.active {
+  background: rgba(40, 69, 49, .82);
+  box-shadow: inset 0 0 0 1px rgba(106, 164, 120, .24);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .finance-app .sidebar,
+  .finance-app .topbar,
+  .finance-app .panel,
+  .finance-app .metric-card,
+  .finance-app .settings-panel,
+  .finance-app .transactions-panel,
+  .finance-app .notification-popover,
+  .finance-app .transaction-modal {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: #fff;
+  }
+  .finance-app[data-theme="dark"] .sidebar,
+  .finance-app[data-theme="dark"] .topbar,
+  .finance-app[data-theme="dark"] .panel,
+  .finance-app[data-theme="dark"] .metric-card,
+  .finance-app[data-theme="dark"] .settings-panel,
+  .finance-app[data-theme="dark"] .transactions-panel,
+  .finance-app[data-theme="dark"] .notification-popover,
+  .finance-app[data-theme="dark"] .transaction-modal {
+    background-color: #1a2a21;
+  }
+}
