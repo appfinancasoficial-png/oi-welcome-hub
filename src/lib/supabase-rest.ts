@@ -1,5 +1,5 @@
-const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || "https://ukoramtmgkkdfkzqevib.supabase.co") as string;
-const SUPABASE_KEY = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_WuDZOuSVG87A8RYGQ0u8fw_GZv5A0GA") as string;
+const SUPABASE_URL = (import.meta.env["VITE_SUPABASE_URL"] || "https://ukoramtmgkkdfkzqevib.supabase.co") as string;
+const SUPABASE_KEY = (import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] || import.meta.env["VITE_SUPABASE_ANON_KEY"] || "sb_publishable_WuDZOuSVG87A8RYGQ0u8fw_GZv5A0GA") as string;
 const SESSION_KEY = "conta-clara-auth-session";
 
 export type AuthSession = {
