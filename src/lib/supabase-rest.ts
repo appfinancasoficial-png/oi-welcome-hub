@@ -312,3 +312,20 @@ export async function saveUserFinancialData(userId: string, dados: Record<string
     body: JSON.stringify({ user_id: userId, dados, updated_at: new Date().toISOString() }),
   });
 }
+
+
+export type DatabaseSubscription = {
+  status: "pending" | "active" | "past_due" | "canceled" | "expired" | "refunded";
+  current_period_end: string | null;
+  next_invoice_at: string | null;
+  amount: number | string | null;
+  currency: string;
+  buyer_email: string;
+};
+
+export async function getSubscription(email: string): Promise<DatabaseSubscription | null> {
+  const rows = await authorizedFetch(
+    `assinaturas?select=status,current_period_end,next_invoice_at,amount,currency,buyer_email&buyer_email=eq.${encodeURIComponent(email)}&order=updated_at.desc&limit=1`
+  ) as DatabaseSubscription[];
+  return rows?.[0] ?? null;
+}
