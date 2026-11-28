@@ -367,6 +367,23 @@ function Dashboard() {
     const projectedProgress = requiredCapital > 0 ? Math.min(100, projectedPortfolio / requiredCapital * 100) : 0;
     return { monthlyExpense, withdrawalRate, annualExpense, currentPortfolio, requiredCapital, projectedPortfolio, progress, projectedProgress, capitalGap: Math.max(0, requiredCapital - currentPortfolio), projectedGap: Math.max(0, requiredCapital - projectedPortfolio) };
   }, [financialIndependenceExpense, financialIndependenceRate, investments, investmentIncomeProjection.balance]);
+  const financialIndependenceTimeline = useMemo(() => {
+    const target = financialIndependencePlan.requiredCapital;
+    const initial = financialIndependencePlan.currentPortfolio;
+    const monthly = Math.max(0, Number(incomeProjectionMonthly) || 0);
+    const annualRate = Math.max(0, Number(incomeProjectionRate) || 0);
+    const monthlyRate = Math.pow(1 + annualRate / 100, 1 / 12) - 1;
+    if (target <= 0) return { valid: false, reachedNow: false, reachable: false, months: 0, balance: initial };
+    if (initial >= target) return { valid: true, reachedNow: true, reachable: true, months: 0, balance: initial };
+    let balance = initial;
+    let months = 0;
+    while (balance < target && months < 1200) {
+      balance = balance * (1 + monthlyRate) + monthly;
+      months += 1;
+      if (!Number.isFinite(balance)) break;
+    }
+    return { valid: true, reachedNow: false, reachable: balance >= target, months, balance };
+  }, [financialIndependencePlan.requiredCapital, financialIndependencePlan.currentPortfolio, incomeProjectionMonthly, incomeProjectionRate]);
   const investmentHistoryData = useMemo(() => investmentSnapshots.slice(-6).map(item => ({
     ...item,
     monthLabel: new Date(Number(item.month.slice(0, 4)), Number(item.month.slice(5, 7)) - 1, 1).toLocaleDateString("pt-BR", { month: "short", year: "2-digit" }).replace(".", ""),
@@ -987,6 +1004,11 @@ function Dashboard() {
                   <p className="passive-income-progress-label">{financialIndependencePlan.progress.toFixed(1).replace(".",",")}% do patrimônio estimado necessário já acumulado</p>
                   <p className="passive-income-goal-detail">Com os aportes e a taxa da calculadora acima, seu patrimônio projetado em {investmentIncomeProjection.months} meses seria <strong>{money(financialIndependencePlan.projectedPortfolio)}</strong> ({financialIndependencePlan.projectedProgress.toFixed(1).replace(".",",")}% da meta).</p>
                 </> : <p className="passive-income-goal-detail">Informe despesas mensais e uma taxa de retirada maior que zero para calcular o patrimônio necessário.</p>}
+                <div className="financial-independence-timeline">
+                  <h5>Quando você poderá alcançar sua independência?</h5>
+                  {!financialIndependenceTimeline.valid ? <p>Informe suas despesas e a taxa anual de retirada para estimar o prazo.</p> : financialIndependenceTimeline.reachedNow ? <p><strong>Sua carteira já atingiu o patrimônio estimado necessário!</strong> Considere revisar os valores, riscos e sustentabilidade das retiradas antes de tomar decisões.</p> : financialIndependenceTimeline.reachable ? <><div className="financial-independence-timeline-result"><strong>{Math.floor(financialIndependenceTimeline.months / 12)} anos e {financialIndependenceTimeline.months % 12} meses</strong><span>{financialIndependenceTimeline.months} meses estimados</span></div><p>Com aportes mensais de {money(Math.max(0, Number(incomeProjectionMonthly) || 0))} e rendimento anual hipotético de {Math.max(0, Number(incomeProjectionRate) || 0).toLocaleString("pt-BR")}% , você alcançaria aproximadamente {money(financialIndependenceTimeline.balance)}.</p></> : <p>Com os parâmetros atuais, a meta não é alcançada em até 100 anos. Aumentar os aportes ou rever as premissas pode alterar o prazo.</p>}
+                  <p className="financial-independence-timeline-note">A estimativa usa a carteira atual, os aportes mensais e a taxa de rendimento da calculadora acima, com juros compostos e aportes no fim do mês. É uma simulação nominal, não uma previsão garantida.</p>
+                </div>
                 <p className="investment-simulator-note">Cálculo simplificado: despesas mensais × 12 ÷ taxa anual de retirada. A taxa de 4% é apenas uma referência ilustrativa, não uma regra segura ou garantia. O modelo não considera impostos, custos, inflação, longevidade, volatilidade, variação dos gastos ou mudanças na carteira. Ajuste as despesas para o padrão de vida que deseja financiar.</p>
               </div>
               <div className="investment-income-projection-result"><span>Total estimado em aportes e carteira atual: <b>{money(investmentIncomeProjection.contributed)}</b></span><span>Rendimento projetado: <b>{money(investmentIncomeProjection.earnings)}</b></span><span>Renda mensal calculada pela taxa anual informada: <b>{money(investmentIncomeProjection.estimatedMonthlyIncome)}</b></span></div>
