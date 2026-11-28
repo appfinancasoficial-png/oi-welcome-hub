@@ -504,3 +504,18 @@
 .investment-income-projection-result{display:flex;flex-wrap:wrap;gap:8px 18px;color:#718177;font-size:10px}
 .investment-income-projection-result b{color:#293d32}
 @media(max-width:650px){.investment-income-projection-summary,.investment-income-projection-fields{grid-template-columns:1fr}.investment-income-projection-chart{height:190px}}
+
+/* Meta pessoal de renda passiva */
+.passive-income-goal{display:grid;gap:12px;padding:14px;border:1px solid #dcebe2;border-radius:12px;background:#f4faf6}
+.passive-income-goal>label{display:grid;gap:6px;color:#52645a;font-size:11px;font-weight:600;max-width:360px}
+.passive-income-goal>label input{width:100%;padding:10px;border:1px solid #dce6df;border-radius:8px;background:#fff;color:#263b30;font:inherit}
+.passive-income-goal-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.passive-income-goal-stats>div{display:grid;gap:6px;padding:10px;border-radius:9px;background:#fff}
+.passive-income-goal-stats small{color:#718177;font-size:10px}
+.passive-income-goal-stats b{color:#087b59;font-size:14px}
+.passive-income-progress-track{height:12px;overflow:hidden;border-radius:999px;background:#dfeae3}
+.passive-income-progress-track>div{height:100%;border-radius:inherit;background:#07966d;transition:width .2s ease}
+.passive-income-progress-label{margin:0;color:#087b59;font-size:11px;font-weight:700}
+.passive-income-goal-detail{margin:0;color:#65766b;font-size:11px;line-height:1.6}
+.passive-income-goal-detail strong{color:#293d32}
+@media(max-width:650px){.passive-income-goal-stats{grid-template-columns:1fr}}
