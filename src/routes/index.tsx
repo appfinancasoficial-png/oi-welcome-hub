@@ -258,10 +258,17 @@ function Dashboard() {
     const weekLimit = `${nextWeek.getFullYear()}-${String(nextWeek.getMonth() + 1).padStart(2, "0")}-${String(nextWeek.getDate()).padStart(2, "0")}`;
     recurringItems.filter(item => item.active && item.kind === "saída" && item.nextDate <= weekLimit).forEach(item => {
       const when = item.nextDate < today ? "está vencida" : item.nextDate === today ? "vence hoje" : `está prevista para ${dateLabel(item.nextDate)}`;
-      alerts.push({ id: `recurring-${item.id}-${item.nextDate}`, title: `Conta recorrente: ${item.description}`, message: `${money(item.amount)} ${when}.`, tone: item.nextDate <= today ? "warning" : "info" });
+      alerts.push({ id: `recurring-${item.id}-${item.nextDate}`, title: `Lembrete de pagamento: ${item.description}`, message: `${money(item.amount)} — ${when}.`, tone: item.nextDate <= today ? "warning" : "info" });
+    });
+    items.filter(item => item.kind === "saída" && item.date > today && item.date <= weekLimit).forEach(item => {
+      alerts.push({ id: `scheduled-expense-${item.id}`, title: `Pagamento próximo: ${item.description}`, message: `${money(item.amount)} — programado para ${dateLabel(item.date)}.`, tone: "info" });
+    });
+    goals.filter(goal => goal.deadline && goal.deadline >= today && goal.deadline <= weekLimit && goal.saved < goal.target).forEach(goal => {
+      const missing = Math.max(0, goal.target - goal.saved);
+      alerts.push({ id: `goal-deadline-${goal.id}`, title: `Prazo da meta se aproximando: ${goal.name}`, message: `O prazo é ${dateLabel(goal.deadline)}. Faltam ${money(missing)} para alcançar essa meta.`, tone: "warning" });
     });
     return alerts;
-  }, [overBudget, expenses, budget, percent, remainingBudget, recurringItems, categoryBudgets, categoryBudgetsLoaded, items, currentMonth]);
+  }, [overBudget, expenses, budget, percent, remainingBudget, recurringItems, categoryBudgets, categoryBudgetsLoaded, items, currentMonth, goals]);
   const visible = useMemo(() => items.filter(x => filter === "todas" || x.kind === filter).filter(x => categoryFilter === "todas" || x.category === categoryFilter).filter(x => !dateFrom || x.date >= dateFrom).filter(x => !dateTo || x.date <= dateTo).filter(x => (x.description + x.category).toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"))).sort((a,b) => b.date.localeCompare(a.date)), [items, filter, categoryFilter, dateFrom, dateTo, query]);
   const categoryExpenses = useMemo(() => { const totals = new Map<string, number>(); monthItems.filter(x => x.kind === "saída").forEach(x => totals.set(x.category, (totals.get(x.category) || 0) + x.amount)); return Array.from(totals, ([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value); }, [items, currentMonth]);
   const expenseCategories = categories.filter(item => item !== "Renda" && item !== "Renda extra");
