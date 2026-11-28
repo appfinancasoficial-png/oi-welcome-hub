@@ -323,3 +323,34 @@
 .calendar-legend span{display:flex;align-items:center;gap:5px;color:#89968f;font-size:9px}
 .calendar-note{margin:12px 0 0;color:#98a59e;font-size:9px;line-height:1.5}
 @media(max-width:650px){.calendar-toolbar{align-items:flex-start;flex-direction:column}.calendar-month-controls{width:100%;justify-content:space-between}.calendar-day{min-height:39px}}
+
+
+/* Painel de dívidas e empréstimos */
+.debts-panel{display:none;margin-top:17px;overflow:hidden}
+.page-planning .debts-panel{display:block}
+.debts-content{padding:0 21px 22px}
+.debt-form{padding:17px 0 20px;border-top:1px solid #f0f3f1}
+.debt-form h4{margin:0 0 13px;color:#263a30;font-size:12px}
+.debt-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 13px}
+.debt-form label,.debt-update-grid label{display:block;margin:0 0 12px;color:#64746b;font-size:10px;font-weight:700}
+.debt-form input,.debt-update-grid input{display:block;width:100%;height:39px;margin-top:6px;padding:0 10px;border:1px solid #e7ede9;border-radius:8px;background:#fff;color:#34463d;font-size:11px}
+.debt-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 16px}
+.debt-summary>div{display:grid;gap:6px;padding:13px;border:1px solid #eaf0ec;border-radius:10px;background:#f8fbf9}
+.debt-summary small,.debt-values small{color:#89968f;font-size:9px}
+.debt-summary b{color:#263a30;font-size:15px}
+.debt-list{display:grid;gap:12px}
+.debt-card{padding:15px;border:1px solid #eaf0ec;border-radius:12px;background:#fff}
+.debt-card-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.debt-card-heading b,.debt-card-heading small{display:block}
+.debt-card-heading b{color:#263a30;font-size:12px}
+.debt-card-heading small{margin-top:4px;color:#89968f;font-size:9px;line-height:1.5}
+.debt-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:15px}
+.debt-values>div{display:grid;gap:5px}
+.debt-values strong{color:#b66d39;font-size:14px}
+.debt-values b{color:#34463d;font-size:11px}
+.debt-progress{height:7px;margin:13px 0;background:#edf2ee;border-radius:99px;overflow:hidden}
+.debt-progress div{height:100%;background:#07966d;border-radius:99px}
+.debt-update-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.debt-paid-note{margin:0;color:#07875f;font-size:10px;font-weight:750}
+.debt-storage-note{margin:14px 0 0;color:#98a59e;font-size:9px;line-height:1.6}
+@media(max-width:650px){.debts-content{padding-inline:15px}.debt-form-grid,.debt-update-grid{grid-template-columns:1fr}.debt-summary{grid-template-columns:1fr}.debt-summary>div{display:flex;align-items:center;justify-content:space-between}.debt-values{grid-template-columns:1fr;gap:9px}.debt-values>div{display:flex;align-items:center;justify-content:space-between}}
