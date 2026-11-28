@@ -719,3 +719,100 @@
     transition: box-shadow 180ms ease, transform 180ms ease;
   }
 }
+
+
+/* Paleta verde suave e interações animadas em todos os botões */
+.finance-app {
+  --cc-green: #159b70;
+  --cc-green-dark: #087b59;
+  --cc-green-soft: #eaf8f0;
+  --cc-green-pale: #f4fbf6;
+  --cc-green-border: #dcefe3;
+  background: #f4faf6;
+}
+.finance-app .main-content {
+  background: linear-gradient(145deg, #f7fcf8 0%, #f1f8f3 100%);
+}
+.finance-app .panel,
+.finance-app .metric-card,
+.finance-app .settings-panel,
+.finance-app .transactions-panel {
+  border-color: #e4f0e8;
+}
+.finance-app .nav-link:hover,
+.finance-app .nav-link.active {
+  color: #087b59;
+  background: #e7f6ed;
+}
+.finance-app .metric-icon.green,
+.finance-app .sidebar-tip {
+  background: #e8f7ee;
+  color: #11845f;
+}
+.finance-app .progress-track {
+  background: #e7f2ea;
+}
+.finance-app .progress-track div {
+  background: linear-gradient(90deg, #27b981, #0b9165);
+}
+.finance-app .period-pill,
+.finance-app .secondary-button,
+.finance-app .icon-button,
+.finance-app .mobile-menu-button {
+  border-color: #e1eee5;
+}
+.finance-app .secondary-button:hover,
+.finance-app .icon-button:hover,
+.finance-app .mobile-menu-button:hover {
+  background: #eff9f2;
+  border-color: #c5e5d1;
+  color: #087b59;
+}
+.finance-app .primary-button,
+.finance-app .settings-form .primary-button {
+  background: linear-gradient(115deg, #159b70, #35b985);
+  box-shadow: 0 7px 16px rgba(21, 155, 112, .20);
+}
+.finance-app .primary-button:hover,
+.finance-app .settings-form .primary-button:hover {
+  background: linear-gradient(115deg, #0d875f, #25a875);
+}
+.finance-app button:not(:disabled) {
+  transform-origin: center;
+  transition: transform 180ms cubic-bezier(.2,.8,.2,1),
+              box-shadow 180ms ease,
+              background-color 180ms ease,
+              border-color 180ms ease,
+              color 180ms ease,
+              filter 180ms ease;
+}
+.finance-app button:not(:disabled):hover {
+  filter: brightness(1.025);
+}
+.finance-app button:not(:disabled):active {
+  transform: translateY(1px) scale(.97);
+  filter: brightness(.98);
+}
+.finance-app button:focus-visible {
+  outline: 3px solid rgba(35, 174, 119, .28);
+  outline-offset: 3px;
+}
+.finance-app .primary-button:not(:disabled):hover,
+.finance-app .marketing-cta:not(:disabled):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 11px 22px rgba(21, 155, 112, .25);
+}
+.finance-app button:disabled {
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .finance-app button,
+  .finance-app .panel,
+  .finance-app .metric-card {
+    transition: none !important;
+  }
+  .finance-app button:not(:disabled):hover,
+  .finance-app button:not(:disabled):active {
+    transform: none;
+  }
+}
