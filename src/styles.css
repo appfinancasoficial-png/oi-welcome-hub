@@ -57,3 +57,8 @@
 .budget-edit-label input:focus{border-color:#07875f;box-shadow:0 0 0 3px #07875f15}
 .budget-panel:has(.budget-note) .budget-note{margin-bottom:0}
 @media(max-width:650px){.budget-edit-label{font-size:9px}.budget-edit-label input{width:100px}}
+
+
+.budget-note{border-left:3px solid #07966d}
+.budget-note-warning{background:#fff6e8;border-left-color:#e3a23b;color:#96651e}
+.budget-note-danger{background:#fff0ef;border-left-color:#d95b52;color:#a83f38}
