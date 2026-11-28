@@ -162,6 +162,21 @@ function Dashboard() {
     const alerts: { id: string; title: string; message: string; tone: "danger" | "warning" | "info" }[] = [];
     if (overBudget) alerts.push({ id: "budget-over", title: "Orçamento ultrapassado", message: `Você gastou ${money(expenses - budget)} acima do limite mensal.`, tone: "danger" });
     else if (percent >= 80) alerts.push({ id: "budget-warning", title: "Atenção ao orçamento", message: `Você já utilizou ${percent}% do limite mensal. Restam ${money(remainingBudget)}.`, tone: "warning" });
+    if (categoryBudgetsLoaded) {
+      categoryBudgets
+        .filter(item => item.month.slice(0, 7) === currentMonth)
+        .forEach(item => {
+          const spent = items
+            .filter(tx => tx.kind === "saída" && tx.category === item.category && tx.date.slice(0, 7) === currentMonth)
+            .reduce((sum, tx) => sum + tx.amount, 0);
+          const used = spent / item.limit * 100;
+          if (used > 100) {
+            alerts.push({ id: `category-budget-over-${item.id}`, title: `Limite ultrapassado: ${item.category}`, message: `Você gastou ${money(spent - item.limit)} acima do limite de ${money(item.limit)} nesta categoria.`, tone: "danger" });
+          } else if (used >= 80) {
+            alerts.push({ id: `category-budget-warning-${item.id}`, title: `Atenção: ${item.category}`, message: `Você já utilizou ${Math.floor(used)}% do limite. Restam ${money(item.limit - spent)}.`, tone: "warning" });
+          }
+        });
+    }
     const today = localDateInput();
     const nextWeek = new Date(today + "T12:00:00");
     nextWeek.setDate(nextWeek.getDate() + 7);
@@ -171,7 +186,7 @@ function Dashboard() {
       alerts.push({ id: `recurring-${item.id}-${item.nextDate}`, title: `Conta recorrente: ${item.description}`, message: `${money(item.amount)} ${when}.`, tone: item.nextDate <= today ? "warning" : "info" });
     });
     return alerts;
-  }, [overBudget, expenses, budget, percent, remainingBudget, recurringItems]);
+  }, [overBudget, expenses, budget, percent, remainingBudget, recurringItems, categoryBudgets, categoryBudgetsLoaded, items, currentMonth]);
   const visible = useMemo(() => items.filter(x => filter === "todas" || x.kind === filter).filter(x => categoryFilter === "todas" || x.category === categoryFilter).filter(x => !dateFrom || x.date >= dateFrom).filter(x => !dateTo || x.date <= dateTo).filter(x => (x.description + x.category).toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"))).sort((a,b) => b.date.localeCompare(a.date)), [items, filter, categoryFilter, dateFrom, dateTo, query]);
   const categoryExpenses = useMemo(() => { const totals = new Map<string, number>(); monthItems.filter(x => x.kind === "saída").forEach(x => totals.set(x.category, (totals.get(x.category) || 0) + x.amount)); return Array.from(totals, ([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value); }, [items, currentMonth]);
   const expenseCategories = categories.filter(item => item !== "Renda" && item !== "Renda extra");
