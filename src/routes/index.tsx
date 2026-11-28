@@ -246,7 +246,7 @@ function Dashboard() {
     setFinancialIndependenceLoaded(false);
     try {
       const saved = window.localStorage.getItem(`conta-clara-financial-independence:${session.user.id}`);
-      const parsed = saved ? JSON.parse(saved) as { monthlyExpense?: string; withdrawalRate?: string } : {};
+      const parsed = saved ? JSON.parse(saved) as { monthlyExpense?: string; withdrawalRate?: string; currentAge?: string; targetAge?: string; retirementIncome?: string } : {};
       setFinancialIndependenceExpense(typeof parsed.monthlyExpense === "string" && Number(parsed.monthlyExpense) > 0 ? parsed.monthlyExpense : "3000");
       setFinancialIndependenceRate(typeof parsed.withdrawalRate === "string" && Number(parsed.withdrawalRate) > 0 ? parsed.withdrawalRate : "4");
       setRetirementCurrentAge(typeof parsed.currentAge === "string" ? parsed.currentAge : "30");
