@@ -294,3 +294,19 @@ export async function signOut() {
     }
   } else saveSession(null);
 }
+
+
+export type UserFinancialData = { user_id: string; dados: Record<string, unknown>; updated_at: string };
+
+export async function getUserFinancialData(userId: string): Promise<UserFinancialData | null> {
+  const rows = await authorizedFetch(`dados_financeiros_usuario?select=user_id,dados,updated_at&user_id=eq.${encodeURIComponent(userId)}&limit=1`) as UserFinancialData[];
+  return rows?.[0] || null;
+}
+
+export async function saveUserFinancialData(userId: string, dados: Record<string, unknown>): Promise<void> {
+  await authorizedFetch("dados_financeiros_usuario?on_conflict=user_id", {
+    method: "POST",
+    headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify({ user_id: userId, dados, updated_at: new Date().toISOString() }),
+  });
+}
