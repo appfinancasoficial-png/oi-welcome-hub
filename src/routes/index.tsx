@@ -11,6 +11,7 @@ type Tx = { id: string; description: string; category: string; date: string; amo
 type Goal = { id: string; name: string; target: number; saved: number; deadline: string };
 type RecurringTransaction = { id: string; description: string; amount: number; kind: Kind; category: string; note: string; frequency: "semanal" | "mensal" | "anual"; startDate: string; endDate: string; nextDate: string; active: boolean };
 type CategoryBudget = { id: string; category: string; month: string; limit: number };
+type Debt = { id: string; name: string; creditor: string; originalAmount: number; remainingAmount: number; installmentAmount: number; installmentsTotal: number; installmentsPaid: number; dueDate: string };
 const categories = ["Alimentação", "Moradia", "Transporte", "Saúde", "Lazer", "Renda", "Renda extra", "Educação", "Outros"];
 const money = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dateLabel = (s: string) => new Date(s + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
@@ -44,6 +45,16 @@ function Dashboard() {
   const [categoryBudgetLimit, setCategoryBudgetLimit] = useState("");
   const [categoryBudgetBusy, setCategoryBudgetBusy] = useState(false);
   const [goals, setGoals] = useState<Goal[]>([]);
+  const [debts, setDebts] = useState<Debt[]>([]);
+  const [debtsLoaded, setDebtsLoaded] = useState(false);
+  const [debtName, setDebtName] = useState("");
+  const [debtCreditor, setDebtCreditor] = useState("");
+  const [debtOriginal, setDebtOriginal] = useState("");
+  const [debtRemaining, setDebtRemaining] = useState("");
+  const [debtInstallment, setDebtInstallment] = useState("");
+  const [debtInstallmentsTotal, setDebtInstallmentsTotal] = useState("");
+  const [debtInstallmentsPaid, setDebtInstallmentsPaid] = useState("0");
+  const [debtDueDate, setDebtDueDate] = useState("");
   const [goalsLoaded, setGoalsLoaded] = useState(false);
   const [goalName, setGoalName] = useState("");
   const [goalTarget, setGoalTarget] = useState("");
@@ -135,6 +146,19 @@ function Dashboard() {
     return () => { active = false; };
   }, [session?.user.id]);
   useEffect(() => { if (session && goalsLoaded) window.localStorage.setItem(`conta-clara-goals:${session.user.id}`, JSON.stringify(goals)); }, [goals, goalsLoaded, session?.user.id]);
+  useEffect(() => {
+    if (!session) return;
+    setDebtsLoaded(false);
+    try {
+      const raw = window.localStorage.getItem(`conta-clara-debts:${session.user.id}`);
+      const parsed = raw ? JSON.parse(raw) as Debt[] : [];
+      setDebts(Array.isArray(parsed) ? parsed.filter(item => item && typeof item.id === "string" && typeof item.name === "string" && Number.isFinite(item.remainingAmount)) : []);
+    } catch { setDebts([]); }
+    setDebtsLoaded(true);
+  }, [session?.user.id]);
+  useEffect(() => {
+    if (session && debtsLoaded) window.localStorage.setItem(`conta-clara-debts:${session.user.id}`, JSON.stringify(debts));
+  }, [debts, debtsLoaded, session?.user.id]);
   const [kind, setKind] = useState<Kind>("saída");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
@@ -326,6 +350,24 @@ function Dashboard() {
       setCloudError("");
     } catch (error) { setCloudError(error instanceof Error ? error.message : "Não foi possível remover o orçamento por categoria."); }
   }
+  function addDebt(e: FormEvent) {
+    e.preventDefault();
+    const originalAmount = Number(debtOriginal.replace(",", "."));
+    const remainingAmount = Number(debtRemaining.replace(",", "."));
+    const installmentAmount = Number(debtInstallment.replace(",", "."));
+    const installmentsTotal = Number(debtInstallmentsTotal);
+    const installmentsPaid = Number(debtInstallmentsPaid);
+    if (!debtName.trim() || !Number.isFinite(originalAmount) || originalAmount <= 0 || !Number.isFinite(remainingAmount) || remainingAmount < 0 || remainingAmount > originalAmount || !Number.isFinite(installmentAmount) || installmentAmount < 0 || !Number.isInteger(installmentsTotal) || installmentsTotal < 0 || !Number.isInteger(installmentsPaid) || installmentsPaid < 0 || (installmentsTotal > 0 && installmentsPaid > installmentsTotal)) return;
+    setDebts(current => [...current, { id: crypto.randomUUID(), name: debtName.trim(), creditor: debtCreditor.trim(), originalAmount, remainingAmount, installmentAmount, installmentsTotal, installmentsPaid, dueDate: debtDueDate }]);
+    setDebtName(""); setDebtCreditor(""); setDebtOriginal(""); setDebtRemaining(""); setDebtInstallment(""); setDebtInstallmentsTotal(""); setDebtInstallmentsPaid("0"); setDebtDueDate("");
+  }
+  function updateDebt(id: string, changes: Partial<Debt>) {
+    setDebts(current => current.map(debt => debt.id === id ? { ...debt, ...changes } : debt));
+  }
+  function deleteDebt(id: string) {
+    if (!confirm("Deseja excluir este registro de dívida? Isso não altera a dívida com o credor.")) return;
+    setDebts(current => current.filter(debt => debt.id !== id));
+  }
   async function addGoal(e: FormEvent) {
     e.preventDefault();
     const target = Number(goalTarget.replace(",", "."));
@@ -504,6 +546,40 @@ function Dashboard() {
               }) : <p className="empty-state">Carregando orçamentos...</p>}
             </div>
             <p className="goals-storage-note">O histórico usa os limites salvos no Supabase e as despesas registradas no mês escolhido. Meses sem limite cadastrado continuam exibindo os gastos registrados.</p>
+          </div>
+        </section>
+        <section className="panel debts-panel" id="dividas">
+          <div className="transactions-heading"><div><h3>Dívidas e empréstimos</h3><p>Acompanhe saldo devedor, parcelas e próximos vencimentos</p></div><CreditCard size={20}/></div>
+          <div className="debts-content">
+            <form className="debt-form" onSubmit={addDebt}>
+              <h4>Adicionar dívida ou empréstimo</h4>
+              <div className="debt-form-grid">
+                <label>Descrição<input required maxLength={80} value={debtName} onChange={e=>setDebtName(e.target.value)} placeholder="Ex.: Empréstimo pessoal"/></label>
+                <label>Credor (opcional)<input maxLength={80} value={debtCreditor} onChange={e=>setDebtCreditor(e.target.value)} placeholder="Banco ou pessoa"/></label>
+                <label>Valor original (R$)<input required type="number" min="0.01" step="0.01" value={debtOriginal} onChange={e=>setDebtOriginal(e.target.value)} placeholder="5000,00"/></label>
+                <label>Saldo devedor atual (R$)<input required type="number" min="0" step="0.01" value={debtRemaining} onChange={e=>setDebtRemaining(e.target.value)} placeholder="3500,00"/></label>
+                <label>Valor da parcela (R$)<input type="number" min="0" step="0.01" value={debtInstallment} onChange={e=>setDebtInstallment(e.target.value)} placeholder="350,00"/></label>
+                <label>Total de parcelas<input type="number" min="0" step="1" value={debtInstallmentsTotal} onChange={e=>setDebtInstallmentsTotal(e.target.value)} placeholder="10"/></label>
+                <label>Parcelas pagas<input type="number" min="0" step="1" value={debtInstallmentsPaid} onChange={e=>setDebtInstallmentsPaid(e.target.value)} placeholder="0"/></label>
+                <label>Próximo vencimento<input type="date" value={debtDueDate} onChange={e=>setDebtDueDate(e.target.value)}/></label>
+              </div>
+              <button className="primary-button" type="submit" disabled={!debtName.trim() || !debtOriginal || !debtRemaining}>Adicionar dívida</button>
+            </form>
+            <div className="debt-summary">
+              <div><small>Total de saldo devedor</small><b>{money(debts.reduce((sum,debt)=>sum+debt.remainingAmount,0))}</b></div>
+              <div><small>Dívidas acompanhadas</small><b>{debts.length}</b></div>
+              <div><small>Parcelas restantes registradas</small><b>{debts.reduce((sum,debt)=>sum+Math.max(0,debt.installmentsTotal-debt.installmentsPaid),0)}</b></div>
+            </div>
+            <div className="debt-list">
+              {debts.length === 0 ? <p className="empty-state">Nenhuma dívida cadastrada. Adicione uma acima para começar o acompanhamento.</p> : debts.map(debt => <article className="debt-card" key={debt.id}>
+                <div className="debt-card-heading"><div><b>{debt.name}</b><small>{debt.creditor || "Credor não informado"}{debt.dueDate ? ` · Próximo vencimento: ${new Date(debt.dueDate+"T12:00:00").toLocaleDateString("pt-BR")}` : ""}</small></div><button type="button" className="goal-delete" onClick={()=>deleteDebt(debt.id)} aria-label={`Excluir dívida ${debt.name}`}><Trash2 size={16}/></button></div>
+                <div className="debt-values"><div><small>Saldo devedor</small><strong>{money(debt.remainingAmount)}</strong></div><div><small>Valor original</small><b>{money(debt.originalAmount)}</b></div><div><small>Parcelas</small><b>{debt.installmentsTotal > 0 ? `${debt.installmentsPaid} de ${debt.installmentsTotal} pagas` : "Não informado"}</b></div></div>
+                <div className="debt-progress"><div style={{width:`${debt.originalAmount > 0 ? Math.min(100,Math.max(0,(1-debt.remainingAmount/debt.originalAmount)*100)) : 0}%`}}/></div>
+                <div className="debt-update-grid"><label>Saldo devedor atualizado (R$)<input type="number" min="0" max={debt.originalAmount} step="0.01" value={debt.remainingAmount} onChange={e=>updateDebt(debt.id,{remainingAmount:Math.min(debt.originalAmount,Math.max(0,Number(e.target.value)))})}/></label><label>Parcelas pagas<input type="number" min="0" max={debt.installmentsTotal || undefined} step="1" value={debt.installmentsPaid} onChange={e=>updateDebt(debt.id,{installmentsPaid:Math.max(0,Math.min(debt.installmentsTotal || Number.MAX_SAFE_INTEGER,Math.floor(Number(e.target.value)||0)))})}/></label><label>Próximo vencimento<input type="date" value={debt.dueDate} onChange={e=>updateDebt(debt.id,{dueDate:e.target.value})}/></label></div>
+                {debt.remainingAmount === 0 && <p className="debt-paid-note">Dívida quitada. Parabéns!</p>}
+              </article>)}
+            </div>
+            <p className="debt-storage-note">Os registros ficam salvos neste navegador e vinculados à conta conectada. Eles não alteram automaticamente suas transações nem o saldo bancário.</p>
           </div>
         </section>
         <section className="panel goals-panel" id="metas">
