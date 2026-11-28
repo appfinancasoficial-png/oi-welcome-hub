@@ -1,24 +1,16 @@
-# Oi Welcome Hub
+# Conta Clara — painel financeiro pessoal
 
-Oi
+Aplicação web responsiva para organizar entradas, despesas e orçamento mensal.
 
-This project was built with [Lovable](https://lovable.dev).
+## Recursos
+- Resumo de saldo, entradas, saídas e economia mensal.
+- Gráfico de fluxo financeiro e acompanhamento de orçamento.
+- Cadastro, edição, exclusão, busca e filtro de transações.
+- Exportação das movimentações em CSV.
+- Interface adaptada para celular e computador.
 
-## Build with Lovable
+## Desenvolvimento
+O projeto usa React, TanStack Router, Recharts e lucide-react. Instale as dependências com `npm install` e inicie o ambiente com `npm run dev`.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/7b14b83c-3c22-4a3e-98f2-fce5629e888d).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
+## Armazenamento e próximos passos
+As transações desta versão são salvas no `localStorage` do navegador e ficam neste dispositivo. O saldo inicial e os valores históricos do gráfico são demonstrativos. Esta versão ainda não inclui autenticação, banco de dados compartilhado nem sincronização entre dispositivos. Para uso real multiusuário, será necessário integrar um backend e persistir os dados com segurança.
