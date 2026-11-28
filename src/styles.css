@@ -196,3 +196,30 @@
 .backup-file-label{position:relative;overflow:hidden;cursor:pointer}
 .backup-file-label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .backup-tools>small{color:#849188;font-size:10px;line-height:1.5}
+
+
+/* Orçamentos mensais por categoria */
+.category-budgets-panel{display:none;margin-top:17px;overflow:hidden}
+.page-planning .category-budgets-panel{display:block}
+.category-budgets-content{padding:0 21px 22px}
+.category-budget-form{padding:17px 0 20px;border-top:1px solid #f0f3f1}
+.category-budget-form h4{margin:0 0 13px;color:#263a30;font-size:12px}
+.category-budget-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.category-budget-form label{display:block;margin:0 0 12px;color:#64746b;font-size:10px;font-weight:700}
+.category-budget-form input,.category-budget-form select{display:block;width:100%;height:39px;margin-top:6px;padding:0 10px;border:1px solid #e7ede9;border-radius:8px;background:#fff;color:#34463d;font-size:11px}
+.category-budget-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.category-budget-card{padding:15px;border:1px solid #eaf0ec;border-radius:12px;background:#fff}
+.category-budget-heading,.category-budget-amounts{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.category-budget-heading b{display:block;color:#263a30;font-size:12px}
+.category-budget-heading small{display:block;margin-top:4px;color:#89968f;font-size:9px}
+.category-budget-amounts{margin-top:14px;flex-wrap:wrap;color:#829087;font-size:10px}
+.category-budget-amounts b{color:#34463d}
+.category-budget-progress{height:8px;margin:10px 0 7px}
+.category-budget-fill{height:100%;border-radius:99px;background:#07966d}
+.category-budget-fill.warning{background:#e3a23b}
+.category-budget-fill.danger{background:#d95b52}
+.category-budget-status{font-size:9px;color:#07875f}
+.category-budget-status.warning{color:#96651e}
+.category-budget-status.danger{color:#a83f38}
+.category-budget-edit{display:block;margin-top:12px;padding:7px 10px;border:1px solid #e7eee9;border-radius:8px;background:#f8fbf9;color:#087c59;font-size:10px;font-weight:750}
+@media(max-width:650px){.category-budgets-content{padding-inline:15px}.category-budget-form-grid,.category-budget-list{grid-template-columns:1fr}.category-budget-amounts{align-items:flex-start;flex-direction:column;gap:5px}}
