@@ -68,3 +68,14 @@
 .category-chart-wrap .recharts-cartesian-axis-tick-value{fill:#829087;font-size:10px}
 .category-chart-wrap .recharts-tooltip-wrapper{font-size:11px}
 @media(max-width:650px){.category-chart-wrap{padding-inline:8px}.category-chart-wrap .recharts-cartesian-axis-tick-value{font-size:9px}}
+
+
+/* Filtros avançados da lista de transações */
+.transaction-tools-advanced{flex-wrap:wrap;align-items:center}
+.transaction-tools-advanced .search-box{flex:1 1 210px}
+.transaction-tools-advanced .filter-control{flex:0 1 auto}
+.date-filter{display:flex;align-items:center;gap:6px;color:#87958d;font-size:9px;white-space:nowrap}
+.date-filter input{height:35px;max-width:142px;padding:0 7px;border:1px solid #edf1ee;border-radius:8px;background:#fff;color:#63736a;font-size:9px}
+.clear-filters{height:35px;padding:0 10px;border:1px solid #edf1ee;border-radius:8px;background:#fff;color:#718078;font-size:9px;font-weight:700}
+.clear-filters:hover{border-color:#cfe5d7;color:#07875f}
+@media(max-width:650px){.transaction-tools-advanced{align-items:stretch}.transaction-tools-advanced .search-box{flex-basis:100%}.transaction-tools-advanced .filter-control{flex:1 1 calc(50% - 6px)}.transaction-tools-advanced .filter-control select{width:100%;min-width:0}.date-filter{flex:1 1 calc(50% - 6px);justify-content:space-between}.date-filter input{width:calc(100% - 28px);max-width:none}.clear-filters{flex:1 1 100%}}
