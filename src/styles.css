@@ -37,3 +37,15 @@
 .settings-row b{color:#34463d;font-size:11px}
 .settings-logout{display:inline-flex;align-items:center;gap:8px;margin-top:13px;padding:10px 14px;border:1px solid #f0d9d5;border-radius:9px;background:#fff7f5;color:#a34432;font-size:11px;font-weight:750}
 @media(max-width:650px){.settings-content{padding-inline:16px}.settings-row{align-items:flex-start;flex-direction:column;gap:5px}}
+
+
+/* Detalhamento das despesas na tela de relatórios */
+.category-report-panel{display:none;margin-top:17px;overflow:hidden}
+.page-reports .category-report-panel{display:block}
+.category-report-list{display:grid;gap:17px;padding:0 21px 22px}
+.category-report-row{display:grid;gap:7px}
+.category-report-label{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#64746b;font-size:11px}
+.category-report-label b{color:#34463d}
+.category-report-label strong{color:#20342b;font-size:11px}
+.category-report-row small{color:#9aa69f;font-size:9px;text-align:right}
+@media(max-width:650px){.category-report-list{padding-inline:16px}}
