@@ -13,6 +13,7 @@ type RecurringTransaction = { id: string; description: string; amount: number; k
 type CategoryBudget = { id: string; category: string; month: string; limit: number };
 type Asset = { id: string; name: string; category: string; value: number };
 type Investment = { id: string; name: string; institution: string; category: string; investedAmount: number; currentValue: number };
+type InvestmentSnapshot = { month: string; invested: number; current: number; gain: number; returnPercent: number };
 type NetWorthSnapshot = { month: string; assets: number; debts: number; netWorth: number };
 type Debt = { id: string; name: string; creditor: string; originalAmount: number; remainingAmount: number; installmentAmount: number; installmentsTotal: number; installmentsPaid: number; dueDate: string; extraMonthly?: number };
 const categories = ["Alimentação", "Moradia", "Transporte", "Saúde", "Lazer", "Renda", "Renda extra", "Educação", "Outros"];
@@ -52,6 +53,8 @@ function Dashboard() {
   const [assets, setAssets] = useState<Asset[]>([]);
   const [investments, setInvestments] = useState<Investment[]>([]);
   const [investmentsLoaded, setInvestmentsLoaded] = useState(false);
+  const [investmentSnapshots, setInvestmentSnapshots] = useState<InvestmentSnapshot[]>([]);
+  const [investmentSnapshotsLoaded, setInvestmentSnapshotsLoaded] = useState(false);
   const [investmentName, setInvestmentName] = useState("");
   const [investmentInstitution, setInvestmentInstitution] = useState("");
   const [investmentCategory, setInvestmentCategory] = useState("Renda fixa");
@@ -200,6 +203,28 @@ function Dashboard() {
   useEffect(() => { if (session && investmentsLoaded) window.localStorage.setItem(`conta-clara-investments:${session.user.id}`, JSON.stringify(investments)); }, [investments, investmentsLoaded, session?.user.id]);
   useEffect(() => {
     if (!session) return;
+    setInvestmentSnapshotsLoaded(false);
+    try {
+      const raw = window.localStorage.getItem(`conta-clara-investment-history:${session.user.id}`);
+      const parsed = raw ? JSON.parse(raw) as InvestmentSnapshot[] : [];
+      setInvestmentSnapshots(Array.isArray(parsed) ? parsed.filter(item => item && /^\\d{4}-\\d{2}$/.test(item.month) && Number.isFinite(item.invested) && Number.isFinite(item.current) && Number.isFinite(item.gain) && Number.isFinite(item.returnPercent)) : []);
+    } catch { setInvestmentSnapshots([]); }
+    setInvestmentSnapshotsLoaded(true);
+  }, [session?.user.id]);
+  useEffect(() => {
+    if (session && investmentSnapshotsLoaded) window.localStorage.setItem(`conta-clara-investment-history:${session.user.id}`, JSON.stringify(investmentSnapshots));
+  }, [investmentSnapshots, investmentSnapshotsLoaded, session?.user.id]);
+  useEffect(() => {
+    if (!session || !investmentsLoaded || !investmentSnapshotsLoaded) return;
+    const invested = investments.reduce((sum, item) => sum + item.investedAmount, 0);
+    const current = investments.reduce((sum, item) => sum + item.currentValue, 0);
+    const gain = current - invested;
+    const month = localDateInput().slice(0, 7);
+    const snapshot: InvestmentSnapshot = { month, invested, current, gain, returnPercent: invested > 0 ? gain / invested * 100 : 0 };
+    setInvestmentSnapshots(previous => [...previous.filter(item => item.month !== month), snapshot].sort((a, b) => a.month.localeCompare(b.month)).slice(-24));
+  }, [investments, investmentsLoaded, investmentSnapshotsLoaded, session?.user.id]);
+  useEffect(() => {
+    if (!session) return;
     setNetWorthSnapshotsLoaded(false);
     try {
       const raw = window.localStorage.getItem(`conta-clara-net-worth:${session.user.id}`);
@@ -223,6 +248,20 @@ function Dashboard() {
   const [category, setCategory] = useState("Alimentação");
   const [date, setDate] = useState(localDateInput);
   const currentMonth = localDateInput().slice(0, 7);
+  const investmentCategoryData = useMemo(() => {
+    const totals = new Map<string, { category: string; invested: number; current: number }>();
+    investments.forEach(item => {
+      const entry = totals.get(item.category) || { category: item.category, invested: 0, current: 0 };
+      entry.invested += item.investedAmount;
+      entry.current += item.currentValue;
+      totals.set(item.category, entry);
+    });
+    return Array.from(totals.values()).sort((a, b) => b.current - a.current);
+  }, [investments]);
+  const investmentHistoryData = useMemo(() => investmentSnapshots.slice(-6).map(item => ({
+    ...item,
+    monthLabel: new Date(Number(item.month.slice(0, 4)), Number(item.month.slice(5, 7)) - 1, 1).toLocaleDateString("pt-BR", { month: "short", year: "2-digit" }).replace(".", ""),
+  })), [investmentSnapshots]);
   const monthItems = items.filter(x => x.date.slice(0, 7) === currentMonth);
   const income = monthItems.filter(x => x.kind === "entrada").reduce((s, x) => s + x.amount, 0);
   const expenses = monthItems.filter(x => x.kind === "saída").reduce((s, x) => s + x.amount, 0);
@@ -677,6 +716,25 @@ function Dashboard() {
               <div><small>Valor atual</small><b>{money(investments.reduce((sum, item) => sum + item.currentValue, 0))}</b></div>
               <div className={investments.reduce((sum, item) => sum + item.currentValue - item.investedAmount, 0) >= 0 ? "investment-positive" : "investment-negative"}><small>Rendimento total</small><b>{money(investments.reduce((sum, item) => sum + item.currentValue - item.investedAmount, 0))}</b></div>
               <div><small>Rentabilidade total</small><b>{investments.reduce((sum, item) => sum + item.investedAmount, 0) > 0 ? ((investments.reduce((sum, item) => sum + item.currentValue - item.investedAmount, 0) / investments.reduce((sum, item) => sum + item.investedAmount, 0)) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + "%" : "—"}</b></div>
+            </div>
+            <div className="investment-analytics">
+              <section className="investment-chart-card">
+                <div className="investment-chart-heading"><h4>Evolução da carteira</h4><p>Valor investido x valor atual, por mês</p></div>
+                {!investmentSnapshotsLoaded || investmentHistoryData.length === 0 ? <p className="empty-state">O histórico será formado a partir deste mês.</p> : <div className="investment-chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={investmentHistoryData} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="monthLabel" tick={{ fontSize: 10 }}/><YAxis tick={{ fontSize: 9 }} tickFormatter={(value) => `R$ ${Number(value).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}`}/><Tooltip formatter={(value) => money(Number(value))}/><Area type="monotone" dataKey="invested" name="Investido" stroke="#8a9b90" fill="#dfe9e3" fillOpacity={0.65}/><Area type="monotone" dataKey="current" name="Valor atual" stroke="#07966d" fill="#bde8d4" fillOpacity={0.45}/></AreaChart></ResponsiveContainer></div>}
+                <div className="investment-chart-legend"><span><i className="invested-dot"/>Investido</span><span><i className="current-dot"/>Valor atual</span></div>
+              </section>
+              <section className="investment-chart-card">
+                <div className="investment-chart-heading"><h4>Distribuição por tipo</h4><p>Valor atual de cada categoria</p></div>
+                {investmentCategoryData.length === 0 ? <p className="empty-state">Cadastre investimentos para visualizar a distribuição.</p> : <div className="investment-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={investmentCategoryData} layout="vertical" margin={{ top: 4, right: 12, left: 8, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" horizontal={false}/><XAxis type="number" tick={{ fontSize: 9 }} tickFormatter={(value) => `R$ ${Number(value).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}`}/><YAxis type="category" dataKey="category" width={116} tick={{ fontSize: 9 }}/><Tooltip formatter={(value) => money(Number(value))}/><Bar dataKey="current" name="Valor atual" fill="#07966d" radius={[0, 5, 5, 0]}/></BarChart></ResponsiveContainer></div>}
+              </section>
+              <section className="investment-chart-card investment-comparison-card">
+                <div className="investment-chart-heading"><h4>Comparação por categoria</h4><p>Capital aplicado e valor atual</p></div>
+                {investmentCategoryData.length === 0 ? <p className="empty-state">Sem dados para comparar.</p> : <div className="investment-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={investmentCategoryData} margin={{ top: 8, right: 8, left: 4, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="category" tick={{ fontSize: 9 }} interval={0}/><YAxis tick={{ fontSize: 9 }} tickFormatter={(value) => `R$ ${Number(value).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}`}/><Tooltip formatter={(value) => money(Number(value))}/><Bar dataKey="invested" name="Investido" fill="#9aaba0" radius={[4, 4, 0, 0]}/><Bar dataKey="current" name="Valor atual" fill="#07966d" radius={[4, 4, 0, 0]}/></BarChart></ResponsiveContainer></div>}
+              </section>
+              <section className="investment-chart-card">
+                <div className="investment-chart-heading"><h4>Rentabilidade mensal registrada</h4><p>Percentual acumulado da carteira em cada fechamento</p></div>
+                {!investmentSnapshotsLoaded || investmentHistoryData.length === 0 ? <p className="empty-state">A rentabilidade histórica começará a aparecer após o primeiro registro mensal.</p> : <div className="investment-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={investmentHistoryData} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="monthLabel" tick={{ fontSize: 10 }}/><YAxis tick={{ fontSize: 9 }} tickFormatter={(value) => `${Number(value).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}/><Tooltip formatter={(value) => `${Number(value).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`}/><Bar dataKey="returnPercent" name="Rentabilidade" fill="#07966d" radius={[5, 5, 0, 0]}/></BarChart></ResponsiveContainer></div>}
+              </section>
             </div>
             <form className="investment-form" onSubmit={addInvestment}>
               <h4>Cadastrar aplicação</h4>
