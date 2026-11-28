@@ -1157,3 +1157,48 @@
     background-color: #1a2a21;
   }
 }
+
+
+/* Destaque do saldo líquido: cartão claro e valor com alto contraste */
+.finance-app .metrics-grid .balance-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  background: rgba(255, 255, 255, .9);
+  border: 1px solid #cfe4d6;
+  color: #173a2a;
+  box-shadow: 0 10px 28px rgba(24, 74, 47, .11), inset 0 1px 0 rgba(255, 255, 255, .95);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+.finance-app .metrics-grid .balance-card .metric-heading {
+  color: #355b45;
+}
+.finance-app .metrics-grid .balance-card .balance-value {
+  display: block;
+  width: 100%;
+  color: #102d1e;
+  font-size: clamp(22px, 2vw, 29px);
+  font-weight: 900;
+  letter-spacing: -.9px;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-shadow: none;
+}
+.finance-app .metrics-grid .balance-card .balance-foot {
+  color: #52725e;
+}
+.finance-app[data-theme="dark"] .metrics-grid .balance-card {
+  background: rgba(31, 57, 42, .94);
+  border-color: #52775d;
+  color: #edf6f0;
+}
+.finance-app[data-theme="dark"] .metrics-grid .balance-card .metric-heading,
+.finance-app[data-theme="dark"] .metrics-grid .balance-card .balance-foot {
+  color: #c0d9c7;
+}
+.finance-app[data-theme="dark"] .metrics-grid .balance-card .balance-value {
+  color: #f5fff7;
+}
