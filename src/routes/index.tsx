@@ -255,11 +255,11 @@ function Dashboard() {
       const recurringSeen = new Set(recurringItems.map(recurringSignature));
       const newRecurring = importedRecurring.filter(x => { const sig = recurringSignature(x); if (recurringSeen.has(sig)) return false; recurringSeen.add(sig); return true; });
       if (!session) throw new Error("Entre na sua conta para restaurar o backup.");
+      const confirmed = window.confirm(`Restaurar ${newTxs.length} transação(ões), ${newGoals.length} meta(s) e ${newRecurring.length} recorrência(s)? Os dados atuais serão mantidos.`);
+      if (!confirmed) return;
       let addedTx = 0, addedGoals = 0, addedRecurring = 0;
       for (const x of newTxs) { await insertTransaction(toDatabase(x), session.user.id); addedTx++; }
       if (newGoals.length) { await insertGoals(newGoals.map(x => ({ nome: x.name.trim(), valor_objetivo: x.target, valor_guardado: x.saved, prazo: x.deadline || null })), session.user.id); addedGoals = newGoals.length; }
-      const confirmed = window.confirm(`Restaurar ${newTxs.length} transação(ões), ${newGoals.length} meta(s) e ${newRecurring.length} recorrência(s)? Os dados atuais serão mantidos.`);
-      if (!confirmed) return;
       for (const x of newRecurring) {
         const inserted = await insertRecurringTransaction({ descricao: x.description.trim(), valor: x.amount, tipo: x.kind === "entrada" ? "entrada" : "saida", categoria: x.category, observacao: x.note || null, frequencia: x.frequency, data_inicio: x.startDate, data_fim: x.endDate || null, proxima_execucao: x.nextDate }, session.user.id);
         if (!x.active) await updateRecurringTransaction(inserted.id, { ativo: false });
