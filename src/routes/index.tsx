@@ -614,6 +614,17 @@ function Dashboard() {
               <div><small>Total de dívidas</small><b>{money(debts.reduce((sum, debt) => sum + debt.remainingAmount, 0))}</b></div>
               <div className="net-worth-total"><small>Patrimônio líquido</small><b>{money(assets.reduce((sum, asset) => sum + asset.value, 0) - debts.reduce((sum, debt) => sum + debt.remainingAmount, 0))}</b></div>
             </div>
+            <div className="net-worth-history">
+              <div className="net-worth-history-heading"><div><h4>Evolução do patrimônio</h4><p>Últimos seis meses com registros salvos</p></div>{netWorthChange !== null && <span className={netWorthChange >= 0 ? "net-worth-up" : "net-worth-down"}>{netWorthChange >= 0 ? "+" : ""}{money(netWorthChange)} desde o último mês registrado</span>}</div>
+              {!netWorthSnapshotsLoaded ? <p className="empty-state">Carregando histórico...</p> : netWorthHistory.some(item => item.snapshot) ? <div className="net-worth-chart" role="img" aria-label="Gráfico de evolução mensal do patrimônio líquido">
+                {netWorthHistory.map(item => { const value = item.snapshot?.netWorth || 0; const height = item.snapshot ? Math.max(4, Math.abs(value) / netWorthScale * 100) : 0; return <div className="net-worth-chart-column" key={item.month}>
+                  <div className="net-worth-chart-value">{item.snapshot ? money(value) : "—"}</div>
+                  <div className="net-worth-chart-track">{item.snapshot ? <div className={`net-worth-chart-bar ${value < 0 ? "negative" : ""}`} style={{height: `${height}%`}}/> : <span className="net-worth-chart-empty"/>}</div>
+                  <small>{item.label}</small>
+                </div>; })}
+              </div> : <p className="empty-state">O gráfico será preenchido automaticamente conforme você acompanhar seu patrimônio nos próximos meses.</p>}
+              <p className="net-worth-history-note">O registro do mês atual é atualizado quando seus bens ou dívidas mudam. Meses anteriores ficam preservados. O histórico começa a partir desta funcionalidade e não recupera valores antigos.</p>
+            </div>
             <form className="asset-form" onSubmit={addAsset}><h4>Adicionar bem ou valor que possui</h4>
               <div className="asset-form-grid">
                 <label>Descrição<input required maxLength={80} value={assetName} onChange={e=>setAssetName(e.target.value)} placeholder="Ex.: Dinheiro guardado, carro, imóvel"/></label>
