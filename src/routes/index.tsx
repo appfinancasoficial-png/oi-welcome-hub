@@ -59,6 +59,9 @@ function Dashboard() {
   const [recurringStart, setRecurringStart] = useState(localDateInput);
   const [recurringEnd, setRecurringEnd] = useState("");
   const [recurringBusy, setRecurringBusy] = useState(false);
+  const [calendarMonth, setCalendarMonth] = useState(localDateInput().slice(0, 7));
+  const [selectedCalendarDay, setSelectedCalendarDay] = useState(localDateInput());
+
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [accountName, setAccountName] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -271,6 +274,29 @@ function Dashboard() {
   const selectedBudgetTotal = categoryBudgetRows.reduce((sum, row) => sum + row.limit, 0);
   const selectedBudgetSpent = selectedBudgetItems.filter(item => item.kind === "saída").reduce((sum, item) => sum + item.amount, 0);
   const selectedCategoryBudget = categoryBudgets.find(item => item.category === categoryBudgetCategory && item.month.slice(0, 7) === selectedBudgetMonth);
+  const calendarEvents = useMemo(() => [
+    ...items.map(item => ({ date: item.date, title: item.description, amount: item.amount, kind: item.kind, source: "Lançamento" })),
+    ...recurringItems.filter(item => item.active).map(item => ({ date: item.nextDate, title: item.description, amount: item.amount, kind: item.kind, source: "Próxima recorrência" })),
+    ...goals.filter(goal => goal.deadline).map(goal => ({ date: goal.deadline, title: goal.name, amount: goal.target, kind: "meta" as const, source: "Prazo de meta" })),
+  ].filter(event => event.date.slice(0, 7) === calendarMonth).sort((a, b) => a.date.localeCompare(b.date)), [items, recurringItems, goals, calendarMonth]);
+  const calendarCells = useMemo(() => {
+    const [year, month] = calendarMonth.split("-").map(Number);
+    const offset = (new Date(year, month - 1, 1).getDay() + 6) % 7;
+    const count = new Date(year, month, 0).getDate();
+    return Array.from({ length: Math.ceil((offset + count) / 7) * 7 }, (_, index) => {
+      const day = index - offset + 1;
+      return day < 1 || day > count ? "" : `${calendarMonth}-${String(day).padStart(2, "0")}`;
+    });
+  }, [calendarMonth]);
+  const selectedDayEvents = calendarEvents.filter(event => event.date === selectedCalendarDay);
+  const changeCalendarMonth = (delta: number) => {
+    const [year, month] = calendarMonth.split("-").map(Number);
+    const date = new Date(year, month - 1 + delta, 1);
+    const next = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    setCalendarMonth(next);
+    setSelectedCalendarDay(next + "-01");
+  };
+
   async function saveCategoryBudget(e: FormEvent) {
     e.preventDefault();
     const value = Number(categoryBudgetLimit.replace(",", "."));
@@ -502,6 +528,14 @@ function Dashboard() {
         <section className="panel recurring-panel" id="recorrencias">
           <div className="transactions-heading"><div><h3>Transações recorrentes</h3><p>Cadastre receitas e despesas que se repetem automaticamente</p></div><CalendarDays size={20}/></div>
           <div className="recurring-content">
+            <section className="financial-calendar" aria-label="Calendário financeiro">
+              <div className="calendar-toolbar"><div><h4>Calendário financeiro</h4><p>Vencimentos, lançamentos e prazos das suas metas</p></div><div className="calendar-month-controls"><button type="button" aria-label="Mês anterior" onClick={() => changeCalendarMonth(-1)}>‹</button><strong>{new Date(Number(calendarMonth.slice(0,4)),Number(calendarMonth.slice(5,7))-1,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}</strong><button type="button" aria-label="Próximo mês" onClick={() => changeCalendarMonth(1)}>›</button></div></div>
+              <div className="calendar-grid calendar-weekdays">{["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(day=><span key={day}>{day}</span>)}</div>
+              <div className="calendar-grid calendar-days">{calendarCells.map((day,index)=>day ? <button type="button" key={day} className={`calendar-day ${selectedCalendarDay===day?"selected":""} ${day===localDateInput()?"today":""}`} onClick={()=>setSelectedCalendarDay(day)}><span>{Number(day.slice(8,10))}</span>{calendarEvents.some(event=>event.date===day) && <i/>}</button> : <span className="calendar-day empty" key={`empty-${index}`}/>)}</div>
+              <div className="calendar-day-details"><b>{new Date(selectedCalendarDay+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</b>{selectedDayEvents.length ? selectedDayEvents.map((event,index)=><div className="calendar-event" key={`${event.source}-${event.title}-${index}`}><span className={event.kind==="entrada"?"calendar-event-income":event.kind==="meta"?"calendar-event-goal":"calendar-event-expense"}/><div><strong>{event.title}</strong><small>{event.source} · {event.kind==="entrada"?"Receita":event.kind==="meta"?"Meta":"Despesa"}</small></div><b>{money(event.amount)}</b></div>) : <p>Nenhum compromisso registrado para este dia.</p>}</div>
+              <div className="calendar-legend"><span><i className="calendar-event-expense"/>Despesas</span><span><i className="calendar-event-income"/>Receitas</span><span><i className="calendar-event-goal"/>Metas</span></div>
+              <p className="calendar-note">O calendário reúne transações registradas, próxima ocorrência das recorrências ativas e prazos das metas. Cadastre vencimentos como recorrências para acompanhá-los aqui.</p>
+            </section>
             <form className="recurring-form" onSubmit={addRecurringTransaction}>
               <h4>Nova recorrência</h4>
               <div className="recurring-grid">
