@@ -6,7 +6,7 @@ export type AuthSession = {
   access_token: string;
   refresh_token: string;
   expires_at?: number;
-  user: { id: string; email?: string };
+  user: { id: string; email?: string; user_metadata?: Record<string, unknown> };
 };
 
 export type DatabaseTransaction = {
@@ -163,6 +163,26 @@ export async function updateTransaction(id: string, input: Omit<DatabaseTransact
 
 export async function removeTransaction(id: string) {
   await authorizedFetch(`transacoes?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export async function updateAccount(data: { data?: Record<string, unknown>; password?: string }) {
+  let session = readSession();
+  if (!session) throw new Error("Sua sessão expirou. Entre novamente.");
+  if (session.expires_at && session.expires_at < Math.floor(Date.now() / 1000) + 60) session = await refreshSession(session);
+  const { url, key } = config();
+  const response = await fetch(`${url}/auth/v1/user`, {
+    method: "PUT",
+    headers: { apikey: key, Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.msg || payload.message || payload.error_description || payload.error || "Não foi possível atualizar sua conta.");
+  if (payload?.id) {
+    const next = { ...session, user: payload } as AuthSession;
+    saveSession(next);
+    return next;
+  }
+  return session;
 }
 
 export async function signOut() {
