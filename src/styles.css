@@ -580,3 +580,20 @@
 .retirement-chart-legend i.today{background:#3976c6}
 .retirement-chart-legend i.goal{background:#d18a28}
 @media(max-width:520px){.retirement-evolution-chart{padding:10px}.retirement-chart-legend{gap:8px 12px}}
+
+/* Comparador de cenários de aposentadoria */
+.retirement-scenarios{margin:20px 0;padding:16px;border:1px solid var(--border-color,#e4ebe7);border-radius:14px;background:var(--card-bg,#fff)}
+.retirement-scenario-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.retirement-scenario-card{display:flex;flex-direction:column;gap:7px;min-width:0;padding:14px;border:1px solid var(--border-color,#e4ebe7);border-radius:12px;background:var(--surface,#f8faf9)}
+.retirement-scenario-card>span{font-weight:700;font-size:14px}
+.retirement-scenario-card>strong{font-size:19px;overflow-wrap:anywhere}
+.retirement-scenario-card>b{font-size:16px;overflow-wrap:anywhere}
+.retirement-scenario-card>small{font-size:11px;color:var(--muted,#64748b)}
+.retirement-scenario-card>p{margin:5px 0 0;font-size:12px}
+.retirement-scenario-card>p strong{display:block;margin-top:3px;font-size:15px}
+.retirement-scenario-card.pessimista{border-top:3px solid #c87942}
+.retirement-scenario-card.realista{border-top:3px solid #3976c6}
+.retirement-scenario-card.otimista{border-top:3px solid #16845b}
+.retirement-scenario-card .scenario-reached{color:#16845b;font-weight:700}
+.retirement-scenario-card .scenario-gap{color:#b45309;font-weight:700}
+@media(max-width:760px){.retirement-scenario-grid{grid-template-columns:1fr}}
