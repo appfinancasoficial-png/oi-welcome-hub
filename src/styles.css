@@ -232,3 +232,14 @@
 .budget-history-summary small{color:#89968f;font-size:9px}
 .budget-history-summary b{color:#263a30;font-size:13px}
 @media(max-width:650px){.budget-history-toolbar{align-items:flex-start;flex-direction:column}.budget-history-toolbar input{width:100%}.budget-history-summary{grid-template-columns:1fr}.budget-history-summary>div{display:flex;align-items:center;justify-content:space-between}}
+
+/* Comparativo de histórico de orçamentos nos relatórios */
+.budget-history-report-panel{display:none;margin-top:17px;padding:21px;overflow:hidden}
+.page-reports .budget-history-report-panel{display:block}
+.budget-history-chart{width:100%;height:280px;margin-top:14px}
+.budget-history-legend{display:flex;flex-wrap:wrap;gap:18px;margin-top:10px;color:#7d8a83;font-size:10px}
+.budget-history-legend span{display:inline-flex;align-items:center;gap:7px}
+.budget-history-legend i{width:9px;height:9px;border-radius:3px}
+.budget-history-legend .planned-dot{background:#07966d}
+.budget-history-legend .spent-dot{background:#e9a23b}
+@media(max-width:650px){.budget-history-report-panel{padding:16px}.budget-history-chart{height:245px}}
