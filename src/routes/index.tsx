@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { AuthScreen } from "@/components/AuthScreen";
-import { getTransactions, insertTransaction, removeTransaction, restoreSession, signOut, updateAccount, updateTransaction, getGoals, insertGoals, insertGoal, updateGoal, removeGoal, getRecurringTransactions, insertRecurringTransaction, updateRecurringTransaction, removeRecurringTransaction, processRecurringTransactions, type AuthSession, type DatabaseTransaction, type DatabaseGoal, type DatabaseRecurringTransaction } from "@/lib/supabase-rest";
+import { getTransactions, insertTransaction, removeTransaction, restoreSession, signOut, updateAccount, updateTransaction, getGoals, insertGoals, insertGoal, updateGoal, removeGoal, getRecurringTransactions, insertRecurringTransaction, updateRecurringTransaction, removeRecurringTransaction, processRecurringTransactions, getCategoryBudgets, upsertCategoryBudget, removeCategoryBudget, type AuthSession, type DatabaseTransaction, type DatabaseGoal, type DatabaseRecurringTransaction, type DatabaseCategoryBudget } from "@/lib/supabase-rest";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, ChartNoAxesCombined, ChevronDown, CreditCard, Filter, Home, LogOut, Menu, Pencil, Plus, Printer, Search, Settings, Trash2, Wallet, X } from "lucide-react";
 
@@ -10,6 +10,7 @@ type Kind = "entrada" | "saída";
 type Tx = { id: string; description: string; category: string; date: string; amount: number; kind: Kind };
 type Goal = { id: string; name: string; target: number; saved: number; deadline: string };
 type RecurringTransaction = { id: string; description: string; amount: number; kind: Kind; category: string; note: string; frequency: "semanal" | "mensal" | "anual"; startDate: string; endDate: string; nextDate: string; active: boolean };
+type CategoryBudget = { id: string; category: string; month: string; limit: number };
 const categories = ["Alimentação", "Moradia", "Transporte", "Saúde", "Lazer", "Renda", "Renda extra", "Educação", "Outros"];
 const money = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dateLabel = (s: string) => new Date(s + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
@@ -36,6 +37,11 @@ function Dashboard() {
   const [activePage, setActivePage] = useState<"overview" | "reports" | "transactions" | "planning" | "recurring" | "settings">("overview");
   const [budget, setBudget] = useState(4200);
   const [budgetLoaded, setBudgetLoaded] = useState(false);
+  const [categoryBudgets, setCategoryBudgets] = useState<CategoryBudget[]>([]);
+  const [categoryBudgetsLoaded, setCategoryBudgetsLoaded] = useState(false);
+  const [categoryBudgetCategory, setCategoryBudgetCategory] = useState("Alimentação");
+  const [categoryBudgetLimit, setCategoryBudgetLimit] = useState("");
+  const [categoryBudgetBusy, setCategoryBudgetBusy] = useState(false);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [goalsLoaded, setGoalsLoaded] = useState(false);
   const [goalName, setGoalName] = useState("");
@@ -66,6 +72,20 @@ function Dashboard() {
   useEffect(() => { if (!session) return; setAccountName(String(session.user.user_metadata?.["full_name"] || "")); }, [session?.user.id]);
   useEffect(() => { if (!session) return; const saved = window.localStorage.getItem(`conta-clara-budget:${session.user.id}`); const parsed = saved === null ? 4200 : Number(saved); setBudget(Number.isFinite(parsed) && parsed > 0 ? parsed : 4200); setBudgetLoaded(true); }, [session?.user.id]);
   useEffect(() => { if (session && budgetLoaded) window.localStorage.setItem(`conta-clara-budget:${session.user.id}`, String(budget)); }, [budget, budgetLoaded, session?.user.id]);
+  useEffect(() => {
+    if (!session) return;
+    let active = true;
+    setCategoryBudgetsLoaded(false);
+    getCategoryBudgets(localDateInput().slice(0, 7)).then(rows => {
+      if (active) {
+        setCategoryBudgets(rows.map(row => ({ id: row.id, category: row.categoria, month: row.mes, limit: Number(row.limite) })));
+        setCloudError("");
+      }
+    }).catch(error => {
+      if (active) setCloudError(error instanceof Error ? error.message : "Não foi possível carregar os orçamentos por categoria.");
+    }).finally(() => { if (active) setCategoryBudgetsLoaded(true); });
+    return () => { active = false; };
+  }, [session?.user.id]);
   useEffect(() => {
     if (!session) return;
     let active = true;
@@ -154,6 +174,35 @@ function Dashboard() {
   }, [overBudget, expenses, budget, percent, remainingBudget, recurringItems]);
   const visible = useMemo(() => items.filter(x => filter === "todas" || x.kind === filter).filter(x => categoryFilter === "todas" || x.category === categoryFilter).filter(x => !dateFrom || x.date >= dateFrom).filter(x => !dateTo || x.date <= dateTo).filter(x => (x.description + x.category).toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"))).sort((a,b) => b.date.localeCompare(a.date)), [items, filter, categoryFilter, dateFrom, dateTo, query]);
   const categoryExpenses = useMemo(() => { const totals = new Map<string, number>(); monthItems.filter(x => x.kind === "saída").forEach(x => totals.set(x.category, (totals.get(x.category) || 0) + x.amount)); return Array.from(totals, ([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value); }, [items, currentMonth]);
+  const expenseCategories = categories.filter(item => item !== "Renda" && item !== "Renda extra");
+  const categoryBudgetRows = expenseCategories.map(name => {
+    const saved = categoryBudgets.find(item => item.category === name && item.month.slice(0, 7) === currentMonth);
+    const spent = monthItems.filter(item => item.kind === "saída" && item.category === name).reduce((sum, item) => sum + item.amount, 0);
+    return { category: name, id: saved?.id || "", limit: saved?.limit || 0, spent, remaining: Math.max(0, (saved?.limit || 0) - spent) };
+  });
+  const selectedCategoryBudget = categoryBudgets.find(item => item.category === categoryBudgetCategory && item.month.slice(0, 7) === currentMonth);
+  async function saveCategoryBudget(e: FormEvent) {
+    e.preventDefault();
+    const value = Number(categoryBudgetLimit.replace(",", "."));
+    if (!session || !Number.isFinite(value) || value <= 0) return;
+    setCategoryBudgetBusy(true);
+    try {
+      await upsertCategoryBudget({ categoria: categoryBudgetCategory, mes: currentMonth + "-01", limite: value }, session.user.id);
+      const rows = await getCategoryBudgets(currentMonth);
+      setCategoryBudgets(rows.map(row => ({ id: row.id, category: row.categoria, month: row.mes, limit: Number(row.limite) })));
+      setCloudError("");
+    } catch (error) {
+      setCloudError(error instanceof Error ? error.message : "Não foi possível salvar o orçamento por categoria.");
+    } finally { setCategoryBudgetBusy(false); }
+  }
+  async function deleteCategoryBudget(id: string) {
+    if (!id || !confirm("Deseja remover o limite desta categoria? As transações serão mantidas.")) return;
+    try {
+      await removeCategoryBudget(id);
+      setCategoryBudgets(current => current.filter(item => item.id !== id));
+      setCloudError("");
+    } catch (error) { setCloudError(error instanceof Error ? error.message : "Não foi possível remover o orçamento por categoria."); }
+  }
   async function addGoal(e: FormEvent) {
     e.preventDefault();
     const target = Number(goalTarget.replace(",", "."));
@@ -295,6 +344,32 @@ function Dashboard() {
         <div className="panel budget-panel" id="orcamento"><div className="panel-heading"><div><h3>Orçamento mensal</h3><p>Acompanhe seus gastos planejados</p></div><CalendarDays/></div><label className="budget-edit-label">Defina seu limite mensal <span>R$ <input aria-label="Limite de gastos mensal" type="number" min="1" step="0.01" value={budget} onChange={e => setBudget(Math.max(1, Number(e.target.value) || 1))}/></span></label><div className="budget-ring" style={{background:`conic-gradient(${budgetColor} 0 ${percent}%, #e8f3ee ${percent}% 100%)`}}><div><strong>{percent}%</strong><span>utilizado</span></div></div><div className="budget-details"><span>Gasto até agora</span><b>{money(expenses)}</b></div><div className="progress-track"><div style={{width:`${percent}%`}}/></div><div className="budget-limits"><span>Limite: {money(budget)}</span><span>Restante: {money(remainingBudget)}</span></div><p className={`budget-note budget-note-${budgetStatus}`} role="status">{overBudget ? `Limite ultrapassado! Você gastou ${money(expenses - budget)} além do orçamento.` : budgetStatus === "warning" ? `Atenção: você já utilizou ${percent}% do limite mensal. Restam ${money(remainingBudget)}.` : "Tudo sob controle! Seus gastos estão abaixo de 80% do limite."}</p></div></section>
         <section className="panel category-report-panel"><div className="transactions-heading"><div><h3>Despesas por categoria</h3><p>Distribuição dos gastos deste mês</p></div><span className="period-pill">Mês atual</span></div><div className="category-chart-wrap">{categoryExpenses.length === 0 ? <p className="empty-state">Ainda não há despesas registradas neste mês.</p> : <ResponsiveContainer width="100%" height={Math.max(230, categoryExpenses.length * 54)}><BarChart data={categoryExpenses} layout="vertical" margin={{top:8,right:24,left:8,bottom:8}}><CartesianGrid stroke="#edf1f4" horizontal={false}/><XAxis type="number" axisLine={false} tickLine={false} tickFormatter={v => `R${v}`}/><YAxis type="category" dataKey="name" width={94} axisLine={false} tickLine={false}/><Tooltip formatter={v => money(Number(v))}/><Bar dataKey="value" name="Despesas" fill="#07966d" radius={[0,6,6,0]} barSize={22}/></BarChart></ResponsiveContainer>}</div><div className="category-report-list">{categoryExpenses.map(item => <div className="category-report-row" key={item.name}><div className="category-report-label"><b>{item.name}</b><strong>{money(item.value)}</strong></div><div className="progress-track"><div style={{width: `${expenses > 0 ? Math.round(item.value / expenses * 100) : 0}%`}} /></div><small>{expenses > 0 ? Math.round(item.value / expenses * 100) : 0}% das saídas</small></div>)}</div></section>
         <section className="panel transactions-panel" id="transacoes"><div className="transactions-heading"><div><h3>Transações recentes</h3><p>Acompanhe suas movimentações financeiras</p></div><button className="secondary-button" onClick={exportCsv}>Exportar CSV</button></div><div className="transaction-tools transaction-tools-advanced"><div className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar transação ou categoria..."/></div><label className="filter-control"><Filter size={15}/><select aria-label="Filtrar por tipo" value={filter} onChange={e=>setFilter(e.target.value as "todas"|Kind)}><option value="todas">Todos os tipos</option><option value="entrada">Entradas</option><option value="saída">Saídas</option></select></label><label className="filter-control"><select aria-label="Filtrar por categoria" value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="todas">Todas as categorias</option>{categories.map(c=><option key={c} value={c}>{c}</option>)}</select></label><label className="date-filter">De <input aria-label="Data inicial" type="date" value={dateFrom} max={dateTo || undefined} onChange={e=>setDateFrom(e.target.value)}/></label><label className="date-filter">Até <input aria-label="Data final" type="date" value={dateTo} min={dateFrom || undefined} onChange={e=>setDateTo(e.target.value)}/></label><button type="button" className="clear-filters" onClick={()=>{setQuery("");setFilter("todas");setCategoryFilter("todas");setDateFrom("");setDateTo("");}}>Limpar</button></div><div className="table-scroll"><table><thead><tr><th>Descrição</th><th>Categoria</th><th>Data</th><th className="amount-column">Valor</th><th>Ações</th></tr></thead><tbody>{visible.map(x=><tr key={x.id}><td><b className="transaction-name">{x.kind==="entrada"?<ArrowDownLeft size={16}/>:<ArrowUpRight size={16}/>} {x.description}</b></td><td><span className="category-pill">{x.category}</span></td><td className="date-cell">{dateLabel(x.date)}</td><td className={`amount-cell ${x.kind==="entrada"?"income-text":""}`}>{x.kind==="entrada"?"+":"−"} {money(x.amount)}</td><td><div className="row-actions"><button aria-label={`Editar ${x.description}`} onClick={()=>edit(x)}><Pencil size={15}/></button><button aria-label={`Excluir ${x.description}`} onClick={()=>{if(confirm("Deseja excluir esta transação?"))void deleteTx(x.id);}}><Trash2 size={15}/></button></div></td></tr>)}</tbody></table>{visible.length===0&&<div className="empty-state">Nenhuma transação encontrada.</div>}</div><div className="table-footer">Mostrando {visible.length} de {items.length} movimentações</div></section>
+        <section className="panel category-budgets-panel" id="orcamentos-categoria">
+          <div className="transactions-heading"><div><h3>Orçamentos por categoria</h3><p>Defina limites mensais e acompanhe quanto ainda pode gastar</p></div><CalendarDays size={20}/></div>
+          <div className="category-budgets-content">
+            <form className="category-budget-form" onSubmit={saveCategoryBudget}>
+              <h4>Definir limite mensal</h4>
+              <div className="category-budget-form-grid">
+                <label>Categoria<select value={categoryBudgetCategory} onChange={e => { const next = e.target.value; setCategoryBudgetCategory(next); const existing = categoryBudgets.find(item => item.category === next && item.month.slice(0, 7) === currentMonth); setCategoryBudgetLimit(existing ? String(existing.limit) : ""); }}>{expenseCategories.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
+                <label>Limite do mês (R$)<input required type="number" min="0.01" step="0.01" value={categoryBudgetLimit} onChange={e => setCategoryBudgetLimit(e.target.value)} placeholder="Ex.: 800,00"/></label>
+              </div>
+              <button className="primary-button" type="submit" disabled={categoryBudgetBusy || !categoryBudgetLimit || Number(categoryBudgetLimit.replace(",", ".")) <= 0}>{categoryBudgetBusy ? "Salvando..." : selectedCategoryBudget ? "Atualizar limite" : "Salvar limite"}</button>
+            </form>
+            <div className="category-budget-list">
+              {categoryBudgetsLoaded ? categoryBudgetRows.map(row => {
+                const percent = row.limit > 0 ? Math.round(row.spent / row.limit * 100) : 0;
+                const status = row.limit === 0 ? "none" : row.spent > row.limit ? "danger" : percent >= 80 ? "warning" : "safe";
+                return <article className="category-budget-card" key={row.category}>
+                  <div className="category-budget-heading"><div><b>{row.category}</b><small>{row.limit > 0 ? `Limite: ${money(row.limit)}` : "Nenhum limite definido"}</small></div>{row.id && <button type="button" className="goal-delete" onClick={() => void deleteCategoryBudget(row.id)} aria-label={`Remover limite de ${row.category}`}><Trash2 size={16}/></button>}</div>
+                  <div className="category-budget-amounts"><span>Gasto: <b>{money(row.spent)}</b></span><span>{row.limit > 0 ? <>Restante: <b>{money(row.remaining)}</b></> : "Defina um limite para acompanhar"}</span></div>
+                  {row.limit > 0 && <><div className="progress-track category-budget-progress"><div className={`category-budget-fill ${status}`} style={{width: `${Math.min(100, percent)}%`}}/></div><small className={`category-budget-status ${status}`}>{row.spent > row.limit ? `Limite ultrapassado em ${money(row.spent - row.limit)}` : `${percent}% do limite utilizado`}</small></>}
+                  <button type="button" className="category-budget-edit" onClick={() => { setCategoryBudgetCategory(row.category); setCategoryBudgetLimit(row.limit > 0 ? String(row.limit) : ""); }}>{row.limit > 0 ? "Editar limite" : "Definir limite"}</button>
+                </article>;
+              }) : <p className="empty-state">Carregando orçamentos...</p>}
+            </div>
+            <p className="goals-storage-note">Os limites ficam salvos na sua conta do Supabase. Os gastos são calculados automaticamente pelas despesas registradas neste mês.</p>
+          </div>
+        </section>
         <section className="panel goals-panel" id="metas">
           <div className="transactions-heading"><div><h3>Metas financeiras</h3><p>Defina objetivos e acompanhe seu progresso</p></div><Wallet size={20}/></div>
           <div className="goals-content">
