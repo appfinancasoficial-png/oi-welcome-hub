@@ -203,7 +203,7 @@ function Dashboard() {
         }
         if (active) { setFinancialCloudLoaded(true); setCloudError(""); }
       } catch (error) {
-        if (active) { setFinancialCloudLoaded(true); setCloudError(error instanceof Error ? error.message : "Não foi possível sincronizar seus dados financeiros na nuvem."); }
+        if (active) setCloudError(error instanceof Error ? error.message : "Não foi possível sincronizar seus dados financeiros na nuvem.");
       }
     })();
     return () => { active = false; };
