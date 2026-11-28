@@ -368,12 +368,12 @@ function Dashboard() {
           <div className="category-budgets-content">
             <div className="budget-history-toolbar">
               <label htmlFor="budget-history-month">Mês consultado</label>
-              <input id="budget-history-month" type="month" value={selectedBudgetMonth} max={currentMonth} onChange={e => setSelectedBudgetMonth(e.target.value || currentMonth)}/>
+              <input id="budget-history-month" type="month" value={selectedBudgetMonth} max={currentMonth} onChange={e => { const next = e.target.value || currentMonth; setSelectedBudgetMonth(next); const existing = categoryBudgets.find(item => item.category === categoryBudgetCategory && item.month.slice(0, 7) === next); setCategoryBudgetLimit(existing ? String(existing.limit) : ""); }}/>
             </div>
             <div className="budget-history-summary">
               <div><small>Total de limites</small><b>{money(selectedBudgetTotal)}</b></div>
               <div><small>Total gasto no mês</small><b>{money(selectedBudgetSpent)}</b></div>
-              <div><small>Saldo dos limites</small><b>{money(Math.max(0, selectedBudgetTotal - selectedBudgetSpent))}</b></div>
+              <div><small>Saldo dos limites</small><b>{money(selectedBudgetTotal - selectedBudgetSpent)}</b></div>
             </div>
             <form className="category-budget-form" onSubmit={saveCategoryBudget}>
               <h4>Definir limite mensal</h4>
