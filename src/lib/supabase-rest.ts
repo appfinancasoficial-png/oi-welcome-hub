@@ -1,0 +1,184 @@
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const SUPABASE_KEY = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY) as string | undefined;
+const SESSION_KEY = "conta-clara-auth-session";
+
+export type AuthSession = {
+  access_token: string;
+  refresh_token: string;
+  expires_at?: number;
+  user: { id: string; email?: string };
+};
+
+export type DatabaseTransaction = {
+  id: string;
+  descricao: string;
+  valor: number;
+  tipo: "entrada" | "saida";
+  categoria: string | null;
+  data: string;
+  user_id: string;
+};
+
+function config() {
+  if (!SUPABASE_URL || !SUPABASE_KEY) {
+    throw new Error("A conexão com o Supabase ainda não foi configurada. Confira VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY nas variáveis do projeto.");
+  }
+  return { url: SUPABASE_URL.replace(/\/$/, ""), key: SUPABASE_KEY };
+}
+
+function saveSession(session: AuthSession | null) {
+  if (typeof window === "undefined") return;
+  if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  else localStorage.removeItem(SESSION_KEY);
+}
+
+function readSession(): AuthSession | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    return raw ? JSON.parse(raw) as AuthSession : null;
+  } catch {
+    return null;
+  }
+}
+
+async function authRequest(path: string, body: unknown) {
+  const { url, key } = config();
+  const response = await fetch(`${url}/auth/v1/${path}`, {
+    method: "POST",
+    headers: { apikey: key, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.msg || payload.message || payload.error_description || payload.error || "Não foi possível autenticar. Confira seus dados e tente novamente.");
+  return payload;
+}
+
+export async function signUp(email: string, password: string) {
+  const { url } = config();
+  const query = new URLSearchParams({ redirect_to: window.location.origin });
+  const { key } = config();
+  const response = await fetch(`${url}/auth/v1/signup?${query.toString()}`, {
+    method: "POST",
+    headers: { apikey: key, "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.msg || payload.message || payload.error_description || payload.error || "Não foi possível criar a conta.");
+  if (payload.access_token && payload.refresh_token) {
+    const session = { ...payload, expires_at: Math.floor(Date.now() / 1000) + (payload.expires_in || 3600) } as AuthSession;
+    saveSession(session);
+    return session;
+  }
+  return null;
+}
+
+export async function signIn(email: string, password: string): Promise<AuthSession> {
+  const payload = await authRequest("token?grant_type=password", { email, password });
+  const session = { ...payload, expires_at: Math.floor(Date.now() / 1000) + (payload.expires_in || 3600) } as AuthSession;
+  saveSession(session);
+  return session;
+}
+
+async function refreshSession(session: AuthSession): Promise<AuthSession> {
+  const payload = await authRequest("token?grant_type=refresh_token", { refresh_token: session.refresh_token });
+  const next = { ...payload, expires_at: Math.floor(Date.now() / 1000) + (payload.expires_in || 3600) } as AuthSession;
+  saveSession(next);
+  return next;
+}
+
+export async function restoreSession(): Promise<AuthSession | null> {
+  if (typeof window === "undefined") return null;
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const accessToken = hash.get("access_token");
+  const refreshToken = hash.get("refresh_token");
+  if (accessToken && refreshToken) {
+    const { url, key } = config();
+    const response = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${accessToken}` } });
+    const user = await response.json().catch(() => null);
+    if (response.ok && user?.id) {
+      const session: AuthSession = {
+        access_token: accessToken,
+        refresh_token: refreshToken,
+        expires_at: Number(hash.get("expires_at")) || Math.floor(Date.now() / 1000) + Number(hash.get("expires_in") || 3600),
+        user,
+      };
+      saveSession(session);
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+      return session;
+    }
+  }
+  const stored = readSession();
+  if (!stored) return null;
+  if (stored.expires_at && stored.expires_at < Math.floor(Date.now() / 1000) + 60) {
+    try { return await refreshSession(stored); } catch { saveSession(null); return null; }
+  }
+  return stored;
+}
+
+async function authorizedFetch(path: string, init: RequestInit = {}) {
+  let session = readSession();
+  if (!session) throw new Error("Sua sessão expirou. Entre novamente.");
+  if (session.expires_at && session.expires_at < Math.floor(Date.now() / 1000) + 60) {
+    session = await refreshSession(session);
+  }
+  const { url, key } = config();
+  const response = await fetch(`${url}/rest/v1/${path}`, {
+    ...init,
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${session.access_token}`,
+      "Content-Type": "application/json",
+      ...(init.headers || {}),
+    },
+  });
+  if (response.status === 401) {
+    saveSession(null);
+    throw new Error("Sua sessão expirou. Entre novamente.");
+  }
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw new Error(payload.message || payload.details || "Não foi possível salvar os dados. Tente novamente.");
+  }
+  if (response.status === 204) return null;
+  return response.json();
+}
+
+export async function getTransactions(): Promise<DatabaseTransaction[]> {
+  return await authorizedFetch("transacoes?select=id,descricao,valor,tipo,categoria,data,user_id&order=data.desc,created_at.desc") as DatabaseTransaction[];
+}
+
+export async function insertTransaction(input: Omit<DatabaseTransaction, "id" | "user_id">, userId: string) {
+  return await authorizedFetch("transacoes", {
+    method: "POST",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify({ ...input, user_id: userId }),
+  });
+}
+
+export async function updateTransaction(id: string, input: Omit<DatabaseTransaction, "id" | "user_id">) {
+  return await authorizedFetch(`transacoes?id=eq.${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify(input),
+  });
+}
+
+export async function removeTransaction(id: string) {
+  await authorizedFetch(`transacoes?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export async function signOut() {
+  const session = readSession();
+  if (session) {
+    try {
+      const { url, key } = config();
+      await fetch(`${url}/auth/v1/logout`, {
+        method: "POST",
+        headers: { apikey: key, Authorization: `Bearer ${session.access_token}` },
+      });
+    } finally {
+      saveSession(null);
+    }
+  } else saveSession(null);
+}
