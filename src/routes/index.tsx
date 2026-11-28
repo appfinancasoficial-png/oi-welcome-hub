@@ -59,6 +59,9 @@ function Dashboard() {
   const [settingsMessage, setSettingsMessage] = useState("");
   const [settingsError, setSettingsError] = useState("");
   const [settingsBusy, setSettingsBusy] = useState(false);
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [backupMessage, setBackupMessage] = useState("");
+  const [backupError, setBackupError] = useState("");
   useEffect(() => { let active = true; restoreSession().then(async current => { if (!active) return; setSession(current); if (current) { try { await processRecurringTransactions(); const [rows, recurringRows] = await Promise.all([getTransactions(), getRecurringTransactions()]); if (active) { setItems(rows.map(fromDatabase)); setRecurringItems(recurringRows.map(fromRecurring)); } } catch (error) { if (active) setCloudError(error instanceof Error ? error.message : "Erro ao carregar transações."); } } if (active) setAuthLoading(false); }).catch(error => { if (active) { setCloudError(error instanceof Error ? error.message : "Erro ao iniciar."); setAuthLoading(false); } }); return () => { active = false; }; }, []);
   useEffect(() => { if (!session) return; setAccountName(String(session.user.user_metadata?.["full_name"] || "")); }, [session?.user.id]);
   useEffect(() => { if (!session) return; const saved = window.localStorage.getItem(`conta-clara-budget:${session.user.id}`); const parsed = saved === null ? 4200 : Number(saved); setBudget(Number.isFinite(parsed) && parsed > 0 ? parsed : 4200); setBudgetLoaded(true); }, [session?.user.id]);
@@ -212,6 +215,62 @@ function Dashboard() {
   async function save(e: FormEvent) { e.preventDefault(); const n = Number(amount.replace(",", ".")); if (!description.trim() || !Number.isFinite(n) || n <= 0) return; const tx: Tx = { id: editing?.id ?? "", description: description.trim(), category, date, amount: n, kind }; try { setCloudError(""); await saveTransaction(tx); setModal(false); } catch (error) { setCloudError(error instanceof Error ? error.message : "Não foi possível salvar."); } }
   function exportCsv() { const csv = ["Descrição,Categoria,Data,Tipo,Valor", ...visible.map(x => [x.description,x.category,x.date,x.kind,x.amount].map(v => '"' + String(v).replaceAll('"','""') + '"').join(","))].join("\n"); const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], {type:"text/csv;charset=utf-8;"})); const a = document.createElement("a"); a.href=url; a.download="transacoes-conta-clara.csv"; a.click(); URL.revokeObjectURL(url); }
   function printReport() { setNotificationsOpen(false); window.setTimeout(() => window.print(), 100); }
+  function exportBackup() {
+    const backup = { app: "Conta Clara", version: 1, exportedAt: new Date().toISOString(), data: { transactions: items, goals, recurringTransactions: recurringItems, budget } };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `conta-clara-backup-${localDateInput()}.json`; a.click();
+    URL.revokeObjectURL(url);
+    setBackupMessage("Backup criado. Guarde o arquivo em um local seguro.");
+    setBackupError("");
+  }
+  async function importBackup(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.currentTarget.files?.[0];
+    e.currentTarget.value = "";
+    if (!file) return;
+    setBackupBusy(true); setBackupError(""); setBackupMessage("");
+    try {
+      if (file.size > 5 * 1024 * 1024) throw new Error("O arquivo é maior que 5 MB.");
+      const parsed: unknown = JSON.parse(await file.text());
+      if (!parsed || typeof parsed !== "object") throw new Error("Arquivo de backup inválido.");
+      const backup = parsed as { app?: unknown; version?: unknown; data?: { transactions?: unknown; goals?: unknown; recurringTransactions?: unknown; budget?: unknown } };
+      if (backup.app !== "Conta Clara" || backup.version !== 1 || !backup.data || !Array.isArray(backup.data.transactions) || !Array.isArray(backup.data.goals) || !Array.isArray(backup.data.recurringTransactions)) throw new Error("Este arquivo não é um backup compatível do Conta Clara.");
+      const txs = backup.data.transactions as Tx[];
+      const importedGoals = backup.data.goals as Goal[];
+      const importedRecurring = backup.data.recurringTransactions as RecurringTransaction[];
+      if (txs.length + importedGoals.length + importedRecurring.length > 5000) throw new Error("O backup contém muitos registros para importar de uma só vez.");
+      const validDate = (value: unknown) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T12:00:00"));
+      if (!txs.every(x => x && typeof x.description === "string" && x.description.trim() && typeof x.category === "string" && validDate(x.date) && Number.isFinite(x.amount) && x.amount > 0 && (x.kind === "entrada" || x.kind === "saída"))) throw new Error("Há transações inválidas no arquivo.");
+      if (!importedGoals.every(x => x && typeof x.name === "string" && x.name.trim() && Number.isFinite(x.target) && x.target > 0 && Number.isFinite(x.saved) && x.saved >= 0 && x.saved <= x.target && (!x.deadline || validDate(x.deadline)))) throw new Error("Há metas inválidas no arquivo.");
+      if (!importedRecurring.every(x => x && typeof x.description === "string" && x.description.trim() && typeof x.category === "string" && Number.isFinite(x.amount) && x.amount > 0 && (x.kind === "entrada" || x.kind === "saída") && ["semanal", "mensal", "anual"].includes(x.frequency) && validDate(x.startDate) && validDate(x.nextDate) && (!x.endDate || validDate(x.endDate)) && typeof x.active === "boolean")) throw new Error("Há recorrências inválidas no arquivo.");
+      if (typeof backup.data.budget !== "number" || !Number.isFinite(backup.data.budget) || backup.data.budget <= 0) throw new Error("O orçamento no arquivo é inválido.");
+      const txSignature = (x: Tx) => JSON.stringify([x.description.trim().toLocaleLowerCase("pt-BR"), x.category, x.date, x.kind, Number(x.amount)]);
+      const txSeen = new Set(items.map(txSignature));
+      const newTxs = txs.filter(x => { const sig = txSignature(x); if (txSeen.has(sig)) return false; txSeen.add(sig); return true; });
+      const goalSignature = (x: Goal) => JSON.stringify([x.name.trim().toLocaleLowerCase("pt-BR"), Number(x.target), Number(x.saved), x.deadline || ""]);
+      const goalSeen = new Set(goals.map(goalSignature));
+      const newGoals = importedGoals.filter(x => { const sig = goalSignature(x); if (goalSeen.has(sig)) return false; goalSeen.add(sig); return true; });
+      const recurringSignature = (x: RecurringTransaction) => JSON.stringify([x.description.trim().toLocaleLowerCase("pt-BR"), Number(x.amount), x.kind, x.category, x.frequency, x.startDate, x.endDate || "", x.nextDate, x.active]);
+      const recurringSeen = new Set(recurringItems.map(recurringSignature));
+      const newRecurring = importedRecurring.filter(x => { const sig = recurringSignature(x); if (recurringSeen.has(sig)) return false; recurringSeen.add(sig); return true; });
+      if (!session) throw new Error("Entre na sua conta para restaurar o backup.");
+      let addedTx = 0, addedGoals = 0, addedRecurring = 0;
+      for (const x of newTxs) { await insertTransaction(toDatabase(x), session.user.id); addedTx++; }
+      if (newGoals.length) { await insertGoals(newGoals.map(x => ({ nome: x.name.trim(), valor_objetivo: x.target, valor_guardado: x.saved, prazo: x.deadline || null })), session.user.id); addedGoals = newGoals.length; }
+      for (const x of newRecurring) {
+        await insertRecurringTransaction({ descricao: x.description.trim(), valor: x.amount, tipo: x.kind === "entrada" ? "entrada" : "saida", categoria: x.category, observacao: x.note || null, frequencia: x.frequency, data_inicio: x.startDate, data_fim: x.endDate || null, proxima_execucao: x.nextDate }, session.user.id);
+        addedRecurring++;
+      }
+      const restoredBudget = backup.data.budget;
+      setBudget(restoredBudget);
+      window.localStorage.setItem(`conta-clara-budget:${session.user.id}`, String(restoredBudget));
+      await Promise.all([loadCloudTransactions(), loadRecurringTransactions(), getGoals().then(rows => setGoals(rows.map(fromGoal)))]);
+      setBackupMessage(`Restauração concluída: ${addedTx} transação(ões), ${addedGoals} meta(s) e ${addedRecurring} recorrência(s) adicionada(s). O que já existia foi preservado.`);
+    } catch (error) {
+      setBackupError(error instanceof Error ? error.message : "Não foi possível restaurar o backup. Verifique o arquivo e tente novamente.");
+    } finally { setBackupBusy(false); }
+  }
   async function deleteTx(id: string) { try { setCloudError(""); await removeTransaction(id); await loadCloudTransactions(); } catch (error) { setCloudError(error instanceof Error ? error.message : "Não foi possível excluir."); } }
   if (authLoading) return <main className="auth-page"><div className="auth-loading">Carregando sua Conta Clara...</div></main>;
   if (!session) return <AuthScreen onAuthenticated={() => { void onAuthenticated().catch(error => { setCloudError(error instanceof Error ? error.message : "Não foi possível carregar sua conta."); }); }} />;
@@ -292,6 +351,7 @@ function Dashboard() {
           <form className="settings-form" onSubmit={saveNewPassword}><h4>Alterar senha</h4><p>Escolha uma senha nova com pelo menos 6 caracteres.</p><label>Nova senha<input type="password" minLength={6} autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} placeholder="Digite a nova senha"/></label><label>Confirmar nova senha<input type="password" minLength={6} autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Digite novamente"/></label><button className="primary-button" type="submit" disabled={settingsBusy || !newPassword || !confirmPassword}>Atualizar senha</button></form>
           {settingsError && <p className="settings-feedback error" role="alert">{settingsError}</p>}{settingsMessage && <p className="settings-feedback success" role="status">{settingsMessage}</p>}
           <div className="settings-row"><span>Armazenamento</span><b>Sincronizado com a nuvem</b></div><div className="settings-row"><span>Privacidade</span><b>Seus dados são separados por conta</b></div>
+          <section className="backup-tools"><div><h4>Backup e restauração</h4><p>Exporte uma cópia das suas transações, metas, recorrências e orçamento. A restauração acrescenta apenas registros que ainda não existem.</p></div><div className="backup-actions"><button type="button" className="secondary-button" onClick={exportBackup}>Baixar backup</button><label className="secondary-button backup-file-label">{backupBusy ? "Restaurando..." : "Restaurar backup"}<input type="file" accept="application/json,.json" onChange={importBackup} disabled={backupBusy}/></label></div>{backupError && <p className="settings-feedback error" role="alert">{backupError}</p>}{backupMessage && <p className="settings-feedback success" role="status">{backupMessage}</p>}<small>Guarde seu arquivo de backup em local seguro. A restauração não apaga dados atuais.</small></section>
           <div className="settings-security"><b>Segurança da conta</b><p>Suas informações são protegidas pelo login e pelas regras de acesso do banco de dados. Nunca compartilhe sua senha.</p></div>
           <div className="settings-security settings-delete"><b>Excluir conta</b><p>A exclusão definitiva exige uma operação protegida no servidor. Essa opção ainda não está disponível no aplicativo; não vamos exibir um botão que não consiga concluir a exclusão com segurança.</p></div>
           <button className="settings-logout" onClick={handleLogout}><LogOut size={17}/> Sair da conta</button></div></section>
