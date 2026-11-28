@@ -558,3 +558,10 @@
 .retirement-use-contribution{justify-self:start;padding:9px 12px;border:0;border-radius:8px;background:#087b59;color:#fff;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .retirement-use-contribution:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:480px){.retirement-contribution-result>div{align-items:flex-start;flex-direction:column;gap:4px}.retirement-contribution-result strong{text-align:left}}
+
+.retirement-earliest-result{display:grid;gap:9px;padding:13px;border:1px solid #cfe5d8;border-radius:10px;background:#fff}
+.retirement-earliest-result>div:not(.investment-chart-heading){display:grid;gap:4px}
+.retirement-earliest-result small{color:#718177;font-size:11px}
+.retirement-earliest-result strong{color:#087b59;font-size:18px}
+.retirement-earliest-result p{margin:0;color:#52645a;font-size:12px;line-height:1.5}
+.retirement-earliest-result .retirement-earliest-age{font-weight:600;color:#52645a}
