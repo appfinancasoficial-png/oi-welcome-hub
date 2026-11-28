@@ -1411,3 +1411,64 @@
   .finance-app[data-theme="dark"] .category-report-panel,
   .finance-app[data-theme="dark"] [class*="-panel"] { background: #182b1f; }
 }
+
+
+/* Menu mobile flutuante: vidro claro e dashboard sempre visível */
+@media (max-width: 850px) {
+  .finance-app .mobile-scrim {
+    background: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .finance-app .sidebar {
+    width: min(248px, 76vw);
+    background: rgba(248, 255, 250, .66) !important;
+    border: 1px solid rgba(255, 255, 255, .88) !important;
+    border-left: 0 !important;
+    border-radius: 0 22px 22px 0;
+    box-shadow: 10px 0 34px rgba(28, 91, 54, .10), inset 0 1px 0 rgba(255,255,255,.92) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(155%) !important;
+    backdrop-filter: blur(22px) saturate(155%) !important;
+  }
+  .finance-app .sidebar .nav-link {
+    background: rgba(255,255,255,.24);
+    border: 1px solid rgba(255,255,255,.26);
+    color: #315744;
+  }
+  .finance-app .sidebar .nav-link.active {
+    background: rgba(205, 241, 218, .68);
+    border-color: rgba(142, 204, 162, .45);
+    color: #075b3e;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
+  }
+  .finance-app .sidebar .nav-caption { color: #587764; }
+  .finance-app .sidebar .sidebar-tip {
+    background: rgba(220, 245, 228, .56);
+    border: 1px solid rgba(255,255,255,.5);
+  }
+  .finance-app[data-theme="dark"] .sidebar {
+    background: rgba(17, 39, 25, .72) !important;
+    border-color: rgba(173, 220, 183, .18) !important;
+    box-shadow: 10px 0 34px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.07) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(145%) !important;
+    backdrop-filter: blur(24px) saturate(145%) !important;
+  }
+  .finance-app[data-theme="dark"] .sidebar .nav-link {
+    background: rgba(255,255,255,.035);
+    border-color: rgba(255,255,255,.055);
+    color: #d0e2d5;
+  }
+  .finance-app[data-theme="dark"] .sidebar .nav-link.active {
+    background: rgba(73, 137, 91, .32);
+    border-color: rgba(143, 208, 158, .2);
+    color: #a5edbc;
+  }
+  .finance-app[data-theme="dark"] .sidebar .nav-caption { color: #a8c5af; }
+  .finance-app[data-theme="dark"] .sidebar .sidebar-tip {
+    background: rgba(61, 111, 72, .2);
+    border-color: rgba(174, 220, 184, .12);
+  }
+  .finance-app[data-theme="dark"] .mobile-scrim {
+    background: transparent !important;
+  }
+}
