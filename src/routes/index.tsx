@@ -11,6 +11,7 @@ type Tx = { id: string; description: string; category: string; date: string; amo
 type Goal = { id: string; name: string; target: number; saved: number; deadline: string };
 type RecurringTransaction = { id: string; description: string; amount: number; kind: Kind; category: string; note: string; frequency: "semanal" | "mensal" | "anual"; startDate: string; endDate: string; nextDate: string; active: boolean };
 type CategoryBudget = { id: string; category: string; month: string; limit: number };
+type Asset = { id: string; name: string; category: string; value: number };
 type Debt = { id: string; name: string; creditor: string; originalAmount: number; remainingAmount: number; installmentAmount: number; installmentsTotal: number; installmentsPaid: number; dueDate: string; extraMonthly?: number };
 const categories = ["Alimentação", "Moradia", "Transporte", "Saúde", "Lazer", "Renda", "Renda extra", "Educação", "Outros"];
 const money = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -46,6 +47,11 @@ function Dashboard() {
   const [categoryBudgetBusy, setCategoryBudgetBusy] = useState(false);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [debts, setDebts] = useState<Debt[]>([]);
+  const [assets, setAssets] = useState<Asset[]>([]);
+  const [assetsLoaded, setAssetsLoaded] = useState(false);
+  const [assetName, setAssetName] = useState("");
+  const [assetCategory, setAssetCategory] = useState("Dinheiro e contas");
+  const [assetValue, setAssetValue] = useState("");
   const [debtsLoaded, setDebtsLoaded] = useState(false);
   const [debtName, setDebtName] = useState("");
   const [debtCreditor, setDebtCreditor] = useState("");
@@ -159,6 +165,17 @@ function Dashboard() {
   useEffect(() => {
     if (session && debtsLoaded) window.localStorage.setItem(`conta-clara-debts:${session.user.id}`, JSON.stringify(debts));
   }, [debts, debtsLoaded, session?.user.id]);
+  useEffect(() => {
+    if (!session) return;
+    setAssetsLoaded(false);
+    try {
+      const raw = window.localStorage.getItem(`conta-clara-assets:${session.user.id}`);
+      const parsed = raw ? JSON.parse(raw) as Asset[] : [];
+      setAssets(Array.isArray(parsed) ? parsed.filter(item => item && typeof item.id === "string" && typeof item.name === "string" && Number.isFinite(item.value) && item.value >= 0) : []);
+    } catch { setAssets([]); }
+    setAssetsLoaded(true);
+  }, [session?.user.id]);
+  useEffect(() => { if (session && assetsLoaded) window.localStorage.setItem(`conta-clara-assets:${session.user.id}`, JSON.stringify(assets)); }, [assets, assetsLoaded, session?.user.id]);
   const [kind, setKind] = useState<Kind>("saída");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
@@ -361,6 +378,15 @@ function Dashboard() {
     setDebts(current => [...current, { id: crypto.randomUUID(), name: debtName.trim(), creditor: debtCreditor.trim(), originalAmount, remainingAmount, installmentAmount, installmentsTotal, installmentsPaid, dueDate: debtDueDate }]);
     setDebtName(""); setDebtCreditor(""); setDebtOriginal(""); setDebtRemaining(""); setDebtInstallment(""); setDebtInstallmentsTotal(""); setDebtInstallmentsPaid("0"); setDebtDueDate("");
   }
+  function addAsset(e: FormEvent) {
+    e.preventDefault();
+    const value = Number(assetValue.replace(",", "."));
+    if (!assetName.trim() || !Number.isFinite(value) || value < 0) return;
+    setAssets(current => [...current, { id: crypto.randomUUID(), name: assetName.trim(), category: assetCategory, value }]);
+    setAssetName(""); setAssetValue("");
+  }
+  function updateAsset(id: string, value: number) { setAssets(current => current.map(asset => asset.id === id ? { ...asset, value: Math.max(0, value) } : asset)); }
+  function deleteAsset(id: string) { if (!confirm("Deseja excluir este bem do seu patrimônio?")) return; setAssets(current => current.filter(asset => asset.id !== id)); }
   function updateDebt(id: string, changes: Partial<Debt>) {
     setDebts(current => current.map(debt => debt.id === id ? { ...debt, ...changes } : debt));
   }
@@ -546,6 +572,29 @@ function Dashboard() {
               }) : <p className="empty-state">Carregando orçamentos...</p>}
             </div>
             <p className="goals-storage-note">O histórico usa os limites salvos no Supabase e as despesas registradas no mês escolhido. Meses sem limite cadastrado continuam exibindo os gastos registrados.</p>
+          </div>
+        </section>
+        <section className="panel assets-panel" id="patrimonio">
+          <div className="transactions-heading"><div><h3>Meu patrimônio</h3><p>Registre seus bens e acompanhe seu patrimônio líquido</p></div><Wallet size={20}/></div>
+          <div className="assets-content">
+            <div className="net-worth-summary">
+              <div><small>Total de bens</small><b>{money(assets.reduce((sum, asset) => sum + asset.value, 0))}</b></div>
+              <div><small>Total de dívidas</small><b>{money(debts.reduce((sum, debt) => sum + debt.remainingAmount, 0))}</b></div>
+              <div className="net-worth-total"><small>Patrimônio líquido</small><b>{money(assets.reduce((sum, asset) => sum + asset.value, 0) - debts.reduce((sum, debt) => sum + debt.remainingAmount, 0))}</b></div>
+            </div>
+            <form className="asset-form" onSubmit={addAsset}><h4>Adicionar bem ou valor que possui</h4>
+              <div className="asset-form-grid">
+                <label>Descrição<input required maxLength={80} value={assetName} onChange={e=>setAssetName(e.target.value)} placeholder="Ex.: Dinheiro guardado, carro, imóvel"/></label>
+                <label>Categoria<select value={assetCategory} onChange={e=>setAssetCategory(e.target.value)}><option>Dinheiro e contas</option><option>Investimentos</option><option>Veículos</option><option>Imóveis</option><option>Outros bens</option></select></label>
+                <label>Valor estimado atual (R$)<input required type="number" min="0" step="0.01" value={assetValue} onChange={e=>setAssetValue(e.target.value)} placeholder="10000,00"/></label>
+              </div><button className="primary-button" type="submit" disabled={!assetName.trim() || assetValue === "" || !Number.isFinite(Number(assetValue.replace(",", "."))) || Number(assetValue.replace(",", ".")) < 0}>Adicionar ao patrimônio</button>
+            </form>
+            <div className="asset-list">{!assetsLoaded ? <p className="empty-state">Carregando patrimônio...</p> : assets.length === 0 ? <p className="empty-state">Nenhum bem cadastrado. Adicione dinheiro, investimentos ou bens para calcular seu patrimônio.</p> : assets.map(asset => <article className="asset-card" key={asset.id}>
+              <div className="asset-card-name"><b>{asset.name}</b><small>{asset.category}</small></div>
+              <label>Valor atual (R$)<input type="number" min="0" step="0.01" value={asset.value} onChange={e=>updateAsset(asset.id,Number(e.target.value)||0)}/></label>
+              <button type="button" className="goal-delete" onClick={()=>deleteAsset(asset.id)} aria-label={`Excluir ${asset.name}`}><Trash2 size={16}/></button>
+            </article>)}</div>
+            <p className="asset-storage-note">Os bens ficam salvos neste navegador e vinculados à conta conectada, assim como o controle de dívidas. Não são saldos bancários sincronizados automaticamente.</p>
           </div>
         </section>
         <section className="panel debts-panel" id="dividas">
