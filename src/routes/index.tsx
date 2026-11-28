@@ -63,6 +63,9 @@ function Dashboard() {
   const [incomeAmount, setIncomeAmount] = useState("");
   const [incomeKind, setIncomeKind] = useState<InvestmentIncome["kind"]>("dividendo");
   const [incomeNote, setIncomeNote] = useState("");
+  const [incomeProjectionMonthly, setIncomeProjectionMonthly] = useState("300");
+  const [incomeProjectionRate, setIncomeProjectionRate] = useState("8");
+  const [incomeProjectionMonths, setIncomeProjectionMonths] = useState("60");
   const [investmentName, setInvestmentName] = useState("");
   const [investmentInstitution, setInvestmentInstitution] = useState("");
   const [investmentCategory, setInvestmentCategory] = useState("Renda fixa");
@@ -295,6 +298,21 @@ function Dashboard() {
     const months = Array.from({length:6},(_,index)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-5+index);const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;return {month:key,label:d.toLocaleDateString("pt-BR",{month:"short",year:"2-digit"}).replace(".",""),amount:investmentIncomes.filter(item=>item.date.slice(0,7)===key).reduce((sum,item)=>sum+item.amount,0)};});
     return { total, monthTotal, byInvestment, months };
   }, [investmentIncomes, investments]);
+  const investmentIncomeProjection = useMemo(() => {
+    const initial = investments.reduce((sum, item) => sum + item.currentValue, 0);
+    const monthly = Math.max(0, Number(incomeProjectionMonthly) || 0);
+    const annualRate = Math.max(0, Number(incomeProjectionRate) || 0);
+    const months = Math.min(360, Math.max(1, Math.floor(Number(incomeProjectionMonths) || 1)));
+    const monthlyRate = Math.pow(1 + annualRate / 100, 1 / 12) - 1;
+    let balance = initial;
+    const points = [{ period: "Hoje", balance, monthlyIncome: balance * annualRate / 1200 }];
+    for (let month = 1; month <= months; month += 1) {
+      balance = balance * (1 + monthlyRate) + monthly;
+      if (month % Math.max(1, Math.ceil(months / 12)) === 0 || month === months) points.push({ period: `${month} m`, balance, monthlyIncome: balance * annualRate / 1200 });
+    }
+    const contributed = initial + monthly * months;
+    return { initial, monthly, annualRate, months, balance, contributed, earnings: balance - contributed, estimatedMonthlyIncome: balance * annualRate / 1200, points };
+  }, [investments, incomeProjectionMonthly, incomeProjectionRate, incomeProjectionMonths]);
   const investmentHistoryData = useMemo(() => investmentSnapshots.slice(-6).map(item => ({
     ...item,
     monthLabel: new Date(Number(item.month.slice(0, 4)), Number(item.month.slice(5, 7)) - 1, 1).toLocaleDateString("pt-BR", { month: "short", year: "2-digit" }).replace(".", ""),
@@ -874,6 +892,22 @@ function Dashboard() {
                 </article>;
               })}
             </div>
+            <section className="investment-income-projection">
+              <div className="investment-chart-heading"><h4>Calculadora de renda mensal futura</h4><p>Veja quanto sua carteira poderá acumular e qual renda mensal hipotética poderia gerar no prazo escolhido.</p></div>
+              <div className="investment-income-projection-summary">
+                <div><small>Carteira atual</small><b>{money(investmentIncomeProjection.initial)}</b></div>
+                <div><small>Patrimônio projetado</small><b>{money(investmentIncomeProjection.balance)}</b></div>
+                <div><small>Renda mensal estimada</small><b>{money(investmentIncomeProjection.estimatedMonthlyIncome)}</b></div>
+              </div>
+              <div className="investment-income-projection-fields">
+                <label>Aporte mensal (R$)<input type="number" min="0" step="0.01" value={incomeProjectionMonthly} onChange={e=>setIncomeProjectionMonthly(e.target.value)}/></label>
+                <label>Taxa anual hipotética (%)<input type="number" min="0" max="1000" step="0.1" value={incomeProjectionRate} onChange={e=>setIncomeProjectionRate(e.target.value)}/></label>
+                <label>Prazo (meses)<input type="number" min="1" max="360" step="1" value={incomeProjectionMonths} onChange={e=>setIncomeProjectionMonths(e.target.value)}/></label>
+              </div>
+              <div className="investment-income-projection-chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={investmentIncomeProjection.points} margin={{top:8,right:8,left:4,bottom:0}}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="period" tick={{fontSize:10}}/><YAxis tick={{fontSize:9}} tickFormatter={value=>`R$ ${Number(value).toLocaleString("pt-BR",{maximumFractionDigits:0})}`}/><Tooltip formatter={value=>money(Number(value))}/><Area type="monotone" dataKey="balance" name="Patrimônio projetado" stroke="#07966d" fill="#bde8d4" fillOpacity={0.55}/></AreaChart></ResponsiveContainer></div>
+              <div className="investment-income-projection-result"><span>Total estimado em aportes e carteira atual: <b>{money(investmentIncomeProjection.contributed)}</b></span><span>Rendimento projetado: <b>{money(investmentIncomeProjection.earnings)}</b></span><span>Renda mensal calculada pela taxa anual informada: <b>{money(investmentIncomeProjection.estimatedMonthlyIncome)}</b></span></div>
+              <p className="investment-simulator-note">A carteira atual é calculada automaticamente com os valores atuais dos investimentos cadastrados. A projeção supõe reinvestimento, aportes no fim de cada mês e taxa constante. A renda mensal é uma estimativa simples (patrimônio projetado × taxa anual ÷ 12), não uma promessa de dividendos ou pagamentos. Não considera impostos, taxas, inflação, oscilações, vacância ou mudanças na distribuição. A taxa é hipotética e editável.</p>
+            </section>
             <section className="investment-income-panel">
               <div className="investment-chart-heading"><h4>Dividendos e rendimentos recebidos</h4><p>Registre os valores que cada aplicação efetivamente pagou e acompanhe sua renda ao longo do tempo.</p></div>
               <div className="investment-income-summary">
