@@ -8,6 +8,7 @@ import { ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, ChartNoAxesCombined, C
 export const Route = createFileRoute("/")({ component: Dashboard });
 type Kind = "entrada" | "saída";
 type Tx = { id: string; description: string; category: string; date: string; amount: number; kind: Kind };
+type Goal = { id: string; name: string; target: number; saved: number; deadline: string };
 const categories = ["Alimentação", "Moradia", "Transporte", "Saúde", "Lazer", "Renda", "Renda extra", "Educação", "Outros"];
 const money = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dateLabel = (s: string) => new Date(s + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
@@ -31,6 +32,12 @@ function Dashboard() {
   const [activePage, setActivePage] = useState<"overview" | "reports" | "transactions" | "planning" | "settings">("overview");
   const [budget, setBudget] = useState(4200);
   const [budgetLoaded, setBudgetLoaded] = useState(false);
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [goalsLoaded, setGoalsLoaded] = useState(false);
+  const [goalName, setGoalName] = useState("");
+  const [goalTarget, setGoalTarget] = useState("");
+  const [goalSaved, setGoalSaved] = useState("0");
+  const [goalDeadline, setGoalDeadline] = useState("");
   const [accountName, setAccountName] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -41,6 +48,8 @@ function Dashboard() {
   useEffect(() => { if (!session) return; setAccountName(String(session.user.user_metadata?.["full_name"] || "")); }, [session?.user.id]);
   useEffect(() => { if (!session) return; const saved = window.localStorage.getItem(`conta-clara-budget:${session.user.id}`); const parsed = saved === null ? 4200 : Number(saved); setBudget(Number.isFinite(parsed) && parsed > 0 ? parsed : 4200); setBudgetLoaded(true); }, [session?.user.id]);
   useEffect(() => { if (session && budgetLoaded) window.localStorage.setItem(`conta-clara-budget:${session.user.id}`, String(budget)); }, [budget, budgetLoaded, session?.user.id]);
+  useEffect(() => { if (!session) return; setGoalsLoaded(false); try { const raw = window.localStorage.getItem(`conta-clara-goals:${session.user.id}`); const parsed = raw ? JSON.parse(raw) as Goal[] : []; setGoals(Array.isArray(parsed) ? parsed.filter(g => g && typeof g.id === "string" && typeof g.name === "string" && Number.isFinite(g.target) && Number.isFinite(g.saved)) : []); } catch { setGoals([]); } setGoalsLoaded(true); }, [session?.user.id]);
+  useEffect(() => { if (session && goalsLoaded) window.localStorage.setItem(`conta-clara-goals:${session.user.id}`, JSON.stringify(goals)); }, [goals, goalsLoaded, session?.user.id]);
   const [kind, setKind] = useState<Kind>("saída");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
@@ -70,6 +79,9 @@ function Dashboard() {
   const budgetColor = budgetStatus === "danger" ? "#d95b52" : budgetStatus === "warning" ? "#e3a23b" : "#07966d";
   const visible = useMemo(() => items.filter(x => filter === "todas" || x.kind === filter).filter(x => categoryFilter === "todas" || x.category === categoryFilter).filter(x => !dateFrom || x.date >= dateFrom).filter(x => !dateTo || x.date <= dateTo).filter(x => (x.description + x.category).toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"))).sort((a,b) => b.date.localeCompare(a.date)), [items, filter, categoryFilter, dateFrom, dateTo, query]);
   const categoryExpenses = useMemo(() => { const totals = new Map<string, number>(); monthItems.filter(x => x.kind === "saída").forEach(x => totals.set(x.category, (totals.get(x.category) || 0) + x.amount)); return Array.from(totals, ([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value); }, [items, currentMonth]);
+  function addGoal(e: FormEvent) { e.preventDefault(); const target = Number(goalTarget.replace(",", ".")); const saved = Number(goalSaved.replace(",", ".")); if (!goalName.trim() || !Number.isFinite(target) || target <= 0 || !Number.isFinite(saved) || saved < 0) return; setGoals(current => [...current, { id: `${Date.now()}`, name: goalName.trim(), target, saved: Math.min(saved, target), deadline: goalDeadline }]); setGoalName(""); setGoalTarget(""); setGoalSaved("0"); setGoalDeadline(""); }
+  function updateGoalSaved(id: string, value: number) { setGoals(current => current.map(goal => goal.id === id ? { ...goal, saved: Math.min(goal.target, Math.max(0, Number.isFinite(value) ? value : 0)) } : goal)); }
+  function deleteGoal(id: string) { if (confirm("Deseja excluir esta meta?")) setGoals(current => current.filter(goal => goal.id !== id)); }
   async function loadCloudTransactions() { const rows = await getTransactions(); setItems(rows.map(fromDatabase)); }
   async function onAuthenticated() { const current = await restoreSession(); setSession(current); if (current) { await loadCloudTransactions(); } setAuthLoading(false); }
   async function handleLogout() { await signOut(); setSession(null); setItems([]); setCloudError(""); }
@@ -100,6 +112,31 @@ function Dashboard() {
         <div className="panel budget-panel" id="orcamento"><div className="panel-heading"><div><h3>Orçamento mensal</h3><p>Acompanhe seus gastos planejados</p></div><CalendarDays/></div><label className="budget-edit-label">Defina seu limite mensal <span>R$ <input aria-label="Limite de gastos mensal" type="number" min="1" step="0.01" value={budget} onChange={e => setBudget(Math.max(1, Number(e.target.value) || 1))}/></span></label><div className="budget-ring" style={{background:`conic-gradient(${budgetColor} 0 ${percent}%, #e8f3ee ${percent}% 100%)`}}><div><strong>{percent}%</strong><span>utilizado</span></div></div><div className="budget-details"><span>Gasto até agora</span><b>{money(expenses)}</b></div><div className="progress-track"><div style={{width:`${percent}%`}}/></div><div className="budget-limits"><span>Limite: {money(budget)}</span><span>Restante: {money(remainingBudget)}</span></div><p className={`budget-note budget-note-${budgetStatus}`} role="status">{overBudget ? `Limite ultrapassado! Você gastou ${money(expenses - budget)} além do orçamento.` : budgetStatus === "warning" ? `Atenção: você já utilizou ${percent}% do limite mensal. Restam ${money(remainingBudget)}.` : "Tudo sob controle! Seus gastos estão abaixo de 80% do limite."}</p></div></section>
         <section className="panel category-report-panel"><div className="transactions-heading"><div><h3>Despesas por categoria</h3><p>Distribuição dos gastos deste mês</p></div><span className="period-pill">Mês atual</span></div><div className="category-chart-wrap">{categoryExpenses.length === 0 ? <p className="empty-state">Ainda não há despesas registradas neste mês.</p> : <ResponsiveContainer width="100%" height={Math.max(230, categoryExpenses.length * 54)}><BarChart data={categoryExpenses} layout="vertical" margin={{top:8,right:24,left:8,bottom:8}}><CartesianGrid stroke="#edf1f4" horizontal={false}/><XAxis type="number" axisLine={false} tickLine={false} tickFormatter={v => `R${v}`}/><YAxis type="category" dataKey="name" width={94} axisLine={false} tickLine={false}/><Tooltip formatter={v => money(Number(v))}/><Bar dataKey="value" name="Despesas" fill="#07966d" radius={[0,6,6,0]} barSize={22}/></BarChart></ResponsiveContainer>}</div><div className="category-report-list">{categoryExpenses.map(item => <div className="category-report-row" key={item.name}><div className="category-report-label"><b>{item.name}</b><strong>{money(item.value)}</strong></div><div className="progress-track"><div style={{width: `${expenses > 0 ? Math.round(item.value / expenses * 100) : 0}%`}} /></div><small>{expenses > 0 ? Math.round(item.value / expenses * 100) : 0}% das saídas</small></div>)}</div></section>
         <section className="panel transactions-panel" id="transacoes"><div className="transactions-heading"><div><h3>Transações recentes</h3><p>Acompanhe suas movimentações financeiras</p></div><button className="secondary-button" onClick={exportCsv}>Exportar CSV</button></div><div className="transaction-tools transaction-tools-advanced"><div className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar transação ou categoria..."/></div><label className="filter-control"><Filter size={15}/><select aria-label="Filtrar por tipo" value={filter} onChange={e=>setFilter(e.target.value as "todas"|Kind)}><option value="todas">Todos os tipos</option><option value="entrada">Entradas</option><option value="saída">Saídas</option></select></label><label className="filter-control"><select aria-label="Filtrar por categoria" value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="todas">Todas as categorias</option>{categories.map(c=><option key={c} value={c}>{c}</option>)}</select></label><label className="date-filter">De <input aria-label="Data inicial" type="date" value={dateFrom} max={dateTo || undefined} onChange={e=>setDateFrom(e.target.value)}/></label><label className="date-filter">Até <input aria-label="Data final" type="date" value={dateTo} min={dateFrom || undefined} onChange={e=>setDateTo(e.target.value)}/></label><button type="button" className="clear-filters" onClick={()=>{setQuery("");setFilter("todas");setCategoryFilter("todas");setDateFrom("");setDateTo("");}}>Limpar</button></div><div className="table-scroll"><table><thead><tr><th>Descrição</th><th>Categoria</th><th>Data</th><th className="amount-column">Valor</th><th>Ações</th></tr></thead><tbody>{visible.map(x=><tr key={x.id}><td><b className="transaction-name">{x.kind==="entrada"?<ArrowDownLeft size={16}/>:<ArrowUpRight size={16}/>} {x.description}</b></td><td><span className="category-pill">{x.category}</span></td><td className="date-cell">{dateLabel(x.date)}</td><td className={`amount-cell ${x.kind==="entrada"?"income-text":""}`}>{x.kind==="entrada"?"+":"−"} {money(x.amount)}</td><td><div className="row-actions"><button aria-label={`Editar ${x.description}`} onClick={()=>edit(x)}><Pencil size={15}/></button><button aria-label={`Excluir ${x.description}`} onClick={()=>{if(confirm("Deseja excluir esta transação?"))void deleteTx(x.id);}}><Trash2 size={15}/></button></div></td></tr>)}</tbody></table>{visible.length===0&&<div className="empty-state">Nenhuma transação encontrada.</div>}</div><div className="table-footer">Mostrando {visible.length} de {items.length} movimentações</div></section>
+        <section className="panel goals-panel" id="metas">
+          <div className="transactions-heading"><div><h3>Metas financeiras</h3><p>Defina objetivos e acompanhe seu progresso</p></div><Wallet size={20}/></div>
+          <div className="goals-content">
+            <form className="goal-form" onSubmit={addGoal}>
+              <h4>Criar nova meta</h4>
+              <label>Nome do objetivo<input required maxLength={70} value={goalName} onChange={e=>setGoalName(e.target.value)} placeholder="Ex.: Reserva de emergência"/></label>
+              <div className="goal-form-grid">
+                <label>Valor desejado (R$)<input required type="number" min="0.01" step="0.01" value={goalTarget} onChange={e=>setGoalTarget(e.target.value)} placeholder="5000,00"/></label>
+                <label>Já guardado (R$)<input type="number" min="0" step="0.01" value={goalSaved} onChange={e=>setGoalSaved(e.target.value)} placeholder="0,00"/></label>
+                <label>Prazo (opcional)<input type="date" value={goalDeadline} onChange={e=>setGoalDeadline(e.target.value)}/></label>
+              </div>
+              <button className="primary-button" type="submit" disabled={!goalName.trim() || !goalTarget}>Adicionar meta</button>
+            </form>
+            <div className="goal-list">
+              {goals.length === 0 ? <p className="empty-state">Você ainda não criou metas. Adicione seu primeiro objetivo acima.</p> : goals.map(goal => { const progress = Math.round(goal.saved / goal.target * 100); return <article className="goal-card" key={goal.id}>
+                <div className="goal-card-heading"><div><b>{goal.name}</b><small>{goal.deadline ? `Prazo: ${new Date(goal.deadline + "T12:00:00").toLocaleDateString("pt-BR")}` : "Sem prazo definido"}</small></div><button type="button" className="goal-delete" onClick={()=>deleteGoal(goal.id)} aria-label={`Excluir meta ${goal.name}`}><Trash2 size={16}/></button></div>
+                <div className="goal-amounts"><strong>{money(goal.saved)}</strong><span>de {money(goal.target)}</span><b>{progress}%</b></div>
+                <div className="progress-track goal-progress"><div style={{width:`${progress}%`}}/></div>
+                <label className="goal-saved-label">Valor acumulado (R$)<input aria-label={`Valor acumulado em ${goal.name}`} type="number" min="0" max={goal.target} step="0.01" value={goal.saved} onChange={e=>updateGoalSaved(goal.id, Number(e.target.value))}/></label>
+                {progress >= 100 && <p className="goal-complete">Meta alcançada! Parabéns pelo resultado.</p>}
+              </article>; })}
+            </div>
+            <p className="goals-storage-note">As metas ficam salvas neste navegador e neste dispositivo, vinculadas à sua conta. A sincronização entre dispositivos ainda não está habilitada.</p>
+          </div>
+        </section>
         <section className="panel settings-panel" id="configuracoes"><div className="transactions-heading"><div><h3>Configurações da conta</h3><p>Informações e acesso da sua Conta Clara</p></div><Settings size={20}/></div><div className="settings-content">
           <div className="settings-row"><span>E-mail da conta</span><b>{session.user.email || "Minha conta"}</b></div>
           <form className="settings-form" onSubmit={saveAccountName}><h4>Nome de exibição</h4><p>Como seu nome aparece no aplicativo.</p><label>Seu nome<input value={accountName} onChange={e=>setAccountName(e.target.value)} maxLength={80} placeholder="Digite seu nome"/></label><button className="primary-button" type="submit" disabled={settingsBusy || !accountName.trim()}>Salvar nome</button></form>
