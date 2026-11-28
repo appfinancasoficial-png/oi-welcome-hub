@@ -123,3 +123,28 @@
 .goal-complete{margin:10px 0 0;color:#07875f;font-size:10px;font-weight:750}
 .goals-storage-note{margin:15px 0 0;color:#9aa69f;font-size:9px;line-height:1.5}
 @media(max-width:650px){.goals-content{padding-inline:15px}.goal-form-grid{grid-template-columns:1fr}.goal-amounts{flex-wrap:wrap}.goal-saved-label{align-items:flex-start;flex-direction:column}.goal-saved-label input{width:100%}}
+
+/* Cadastro e gerenciamento de transações recorrentes */
+.recurring-panel{display:none;margin-top:17px;overflow:hidden}
+.page-recurring .welcome-row,.page-recurring .metrics-grid,.page-recurring .analytics-grid,.page-recurring .transactions-panel,.page-recurring .goals-panel,.page-recurring .settings-panel{display:none}
+.page-recurring .recurring-panel{display:block}
+.recurring-content{padding:0 21px 22px}
+.recurring-form{padding:17px 0 20px;border-top:1px solid #f0f3f1}
+.recurring-form h4{margin:0 0 13px;color:#263a30;font-size:12px}
+.recurring-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 13px}
+.recurring-form label{display:block;margin:0 0 12px;color:#64746b;font-size:10px;font-weight:700}
+.recurring-form input,.recurring-form select{display:block;width:100%;height:39px;margin-top:6px;padding:0 10px;border:1px solid #e7ede9;border-radius:8px;background:#fff;color:#34463d;font-size:11px}
+.recurring-list{display:grid;gap:11px}
+.recurring-card{padding:15px;border:1px solid #eaf0ec;border-radius:12px;background:#fff}
+.recurring-card-main{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.recurring-card-main b,.recurring-card-main small{display:block}
+.recurring-card-main b{color:#263a30;font-size:12px}
+.recurring-card-main small{margin-top:4px;color:#89968f;font-size:9px}
+.recurring-card-main strong{color:#b66d39;font-size:14px;white-space:nowrap}
+.recurring-note{margin:9px 0 0;color:#829087;font-size:10px}
+.recurring-actions{display:flex;align-items:center;gap:8px;margin-top:13px}
+.recurring-status{margin-right:auto;color:#a34432;font-size:10px;font-weight:750}
+.recurring-status.active{color:#07875f}
+.recurring-delete{color:#a34432}
+.recurring-footnote{margin:15px 0 0;color:#98a59e;font-size:9px;line-height:1.6}
+@media(max-width:650px){.recurring-content{padding-inline:15px}.recurring-grid{grid-template-columns:1fr}.recurring-card-main{align-items:flex-start}.recurring-actions{flex-wrap:wrap}.recurring-actions .secondary-button{flex:1}}
