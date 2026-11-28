@@ -631,3 +631,11 @@
 .retirement-annual-table th,.retirement-annual-table td{padding:9px 10px;border-bottom:1px solid var(--border-color,#e4ebe7);text-align:left}
 .retirement-annual-table th{font-weight:700;color:var(--muted,#64748b);background:var(--surface,#f8faf9)}
 @media(max-width:650px){.retirement-annual-summary{grid-template-columns:1fr}.retirement-annual-tracker{padding:11px}}
+
+
+/* Alertas da meta anual de aposentadoria */
+.retirement-goal-alert{display:grid;gap:6px;margin:12px 0;padding:12px 14px;border:1px solid #d8e8dd;border-radius:10px;background:#f3faf5;color:#315b43}
+.retirement-goal-alert strong{font-size:12px}
+.retirement-goal-alert p{margin:0;font-size:11px;line-height:1.55}
+.retirement-goal-alert.below{border-color:#f0d5ad;background:#fff8ed;color:#8a4b12}
+.retirement-goal-alert.on-track{border-color:#cde5d5;background:#f1faf4;color:#17613f}
