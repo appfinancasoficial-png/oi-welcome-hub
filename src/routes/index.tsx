@@ -76,6 +76,8 @@ function Dashboard() {
   const [retirementMonthlyIncome, setRetirementMonthlyIncome] = useState("3000");
   const [retirementInssBenefit, setRetirementInssBenefit] = useState("0");
   const [retirementInflationRate, setRetirementInflationRate] = useState("4");
+  const [retirementProgressSnapshots, setRetirementProgressSnapshots] = useState<{ year: number; age: number; portfolio: number; recordedAt: string }[]>([]);
+  const [retirementProgressLoaded, setRetirementProgressLoaded] = useState(false);
   const [investmentName, setInvestmentName] = useState("");
   const [investmentInstitution, setInvestmentInstitution] = useState("");
   const [investmentCategory, setInvestmentCategory] = useState("Renda fixa");
@@ -270,6 +272,27 @@ function Dashboard() {
   useEffect(() => {
     if (session && financialIndependenceLoaded) window.localStorage.setItem(`conta-clara-financial-independence:${session.user.id}`, JSON.stringify({ monthlyExpense: financialIndependenceExpense, withdrawalRate: financialIndependenceRate, currentAge: retirementCurrentAge, targetAge: retirementTargetAge, retirementIncome: retirementMonthlyIncome, inssBenefit: retirementInssBenefit, inflationRate: retirementInflationRate }));
   }, [financialIndependenceExpense, financialIndependenceRate, retirementCurrentAge, retirementTargetAge, retirementMonthlyIncome, retirementInssBenefit, retirementInflationRate, financialIndependenceLoaded, session?.user.id]);
+  useEffect(() => {
+    if (!session) return;
+    setRetirementProgressLoaded(false);
+    try {
+      const saved = window.localStorage.getItem(`conta-clara-retirement-progress:${session.user.id}`);
+      const parsed = saved ? JSON.parse(saved) : [];
+      setRetirementProgressSnapshots(Array.isArray(parsed) ? parsed.filter(item => Number.isInteger(item.year) && Number.isFinite(item.age) && Number.isFinite(item.portfolio)) : []);
+    } catch { setRetirementProgressSnapshots([]); }
+    setRetirementProgressLoaded(true);
+  }, [session?.user.id]);
+  useEffect(() => {
+    if (!session || !retirementProgressLoaded || !financialIndependenceLoaded || !investmentsLoaded) return;
+    const year = new Date().getFullYear();
+    const age = Math.max(18, Math.min(100, Math.floor(Number(retirementCurrentAge) || 18)));
+    const portfolio = investments.reduce((sum, item) => sum + item.currentValue, 0);
+    setRetirementProgressSnapshots(previous => {
+      const next = [...previous.filter(item => item.year !== year), { year, age, portfolio, recordedAt: new Date().toISOString() }].sort((a,b) => a.year-b.year).slice(-30);
+      window.localStorage.setItem(`conta-clara-retirement-progress:${session.user.id}`, JSON.stringify(next));
+      return next;
+    });
+  }, [session?.user.id, retirementProgressLoaded, financialIndependenceLoaded, investmentsLoaded, investments, retirementCurrentAge]);
   useEffect(() => {
     if (!session) return;
     setInvestmentIncomesLoaded(false);
@@ -1140,6 +1163,15 @@ function Dashboard() {
                       <div className="investment-chart"><ResponsiveContainer width="100%" height={260}><AreaChart data={retirementPlan.retirementEvolution} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="age" tickFormatter={value=>`${value} anos`} /><YAxis tickFormatter={value=>money(value)} width={92} /><Tooltip formatter={(value)=>money(Number(value))} labelFormatter={value=>`Idade: ${value} anos`} /><Area type="monotone" dataKey="nominal" name="Patrimônio nominal" stroke="#16845b" fill="#16845b" fillOpacity={0.16} /><Area type="monotone" dataKey="todayValue" name="Patrimônio em dinheiro de hoje" stroke="#3976c6" fill="#3976c6" fillOpacity={0.10} /><Area type="monotone" dataKey="inflationAdjustedGoal" name="Meta corrigida pela inflação" stroke="#d18a28" fill="#d18a28" fillOpacity={0.06} /></AreaChart></ResponsiveContainer></div>
                       <div className="retirement-chart-legend"><span><i className="nominal"/>Patrimônio nominal</span><span><i className="today"/>Em dinheiro de hoje</span><span><i className="goal"/>Meta com inflação</span></div>
                     </div>
+                    <section className="retirement-annual-tracker">
+                      <div className="investment-chart-heading"><h6>Acompanhamento anual da aposentadoria</h6><p>Metas projetadas para cada ano e registros do patrimônio informado ao abrir o aplicativo. O registro do ano atual é atualizado automaticamente.</p></div>
+                      <div className="retirement-annual-summary"><div><small>Patrimônio registrado no ano atual</small><strong>{money(retirementProgressSnapshots.find(item=>item.year===new Date().getFullYear())?.portfolio ?? retirementPlan.currentCapital)}</strong></div><div><small>Registros anuais guardados</small><strong>{retirementProgressSnapshots.length}</strong></div><div><small>Variação desde o último registro</small><strong>{retirementProgressSnapshots.length>1?money((retirementProgressSnapshots[retirementProgressSnapshots.length-1]?.portfolio??0)-(retirementProgressSnapshots[retirementProgressSnapshots.length-2]?.portfolio??0)):"Aguardando próximo ano"}</strong></div></div>
+                      <h6 className="retirement-annual-subtitle">Metas anuais projetadas</h6>
+                      <div className="retirement-annual-table-wrap"><table className="retirement-annual-table"><thead><tr><th>Idade</th><th>Patrimônio projetado</th><th>Em dinheiro de hoje</th><th>Meta corrigida</th></tr></thead><tbody>{retirementPlan.retirementEvolution.map((point,index)=><tr key={index}><td>{point.age.toLocaleString("pt-BR",{maximumFractionDigits:1})} anos</td><td>{money(point.nominal)}</td><td>{money(point.todayValue)}</td><td>{money(point.inflationAdjustedGoal)}</td></tr>)}</tbody></table></div>
+                      <h6 className="retirement-annual-subtitle">Histórico de acompanhamento</h6>
+                      {retirementProgressSnapshots.length ? <div className="retirement-annual-table-wrap"><table className="retirement-annual-table"><thead><tr><th>Ano</th><th>Idade informada</th><th>Patrimônio registrado</th><th>Variação anual</th></tr></thead><tbody>{retirementProgressSnapshots.map((item,index)=><tr key={item.year}><td>{item.year}</td><td>{item.age} anos</td><td>{money(item.portfolio)}</td><td>{index===0?"—":money(item.portfolio-retirementProgressSnapshots[index-1].portfolio)}</td></tr>)}</tbody></table></div> : <p className="financial-independence-timeline-note">O primeiro registro será criado quando os dados de investimentos estiverem carregados.</p>}
+                      <p className="financial-independence-timeline-note">Histórico salvo neste dispositivo e nesta conta, sem sincronização com o Supabase. O registro anual guarda o valor mais recente observado no ano; não é uma cotação automática nem um extrato diário.</p>
+                    </section>
                     <div className="passive-income-progress-track" role="progressbar" aria-label="Progresso da meta de aposentadoria" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100, retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100))}><div style={{width:`${Math.min(100, retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100)}%`}}/></div>
                     <p className="passive-income-progress-label">{retirementPlan.reached ? "Projeção alcança o patrimônio estimado necessário." : `Projeção cobre ${(retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100).toFixed(1).replace(".",",")}% do patrimônio necessário.`}</p>
                     <p className="passive-income-goal-detail">Em valores de hoje, a renda desejada exige complemento de <strong>{money(retirementPlan.monthlyIncomeGap)}</strong> por mês. Na idade escolhida, esse complemento seria aproximadamente <strong>{money(retirementPlan.futureMonthlyIncomeGap)}</strong> nominais, com inflação estimada de {retirementPlan.annualInflationRate.toLocaleString("pt-BR")}% ao ano. Renda projetada da carteira: <strong>{money(retirementPlan.projectedMonthlyIncome)}</strong> nominais, equivalente a <strong>{money(retirementPlan.projectedMonthlyIncomeToday)}</strong> em dinheiro de hoje. {retirementPlan.reached ? "Pelas premissas informadas, a meta seria alcançada." : `A diferença estimada seria de ${money(retirementPlan.gap)}.`}</p>
