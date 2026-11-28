@@ -60,6 +60,8 @@ function Dashboard() {
   const [investmentCategory, setInvestmentCategory] = useState("Renda fixa");
   const [investmentAmount, setInvestmentAmount] = useState("");
   const [investmentCurrentValue, setInvestmentCurrentValue] = useState("");
+  const [investmentMaturityDate, setInvestmentMaturityDate] = useState("");
+  const [investmentAnnualYield, setInvestmentAnnualYield] = useState("");
   const [simulationInitial, setSimulationInitial] = useState("1000");
   const [simulationMonthly, setSimulationMonthly] = useState("200");
   const [simulationAnnualRate, setSimulationAnnualRate] = useState("10");
@@ -458,7 +460,8 @@ function Dashboard() {
     ...items.map(item => ({ date: item.date, title: item.description, amount: item.amount, kind: item.kind, source: "Lançamento" })),
     ...recurringItems.filter(item => item.active).map(item => ({ date: item.nextDate, title: item.description, amount: item.amount, kind: item.kind, source: "Próxima recorrência" })),
     ...goals.filter(goal => goal.deadline).map(goal => ({ date: goal.deadline, title: goal.name, amount: goal.target, kind: "meta" as const, source: "Prazo de meta" })),
-  ].filter(event => event.date.slice(0, 7) === calendarMonth).sort((a, b) => a.date.localeCompare(b.date)), [items, recurringItems, goals, calendarMonth]);
+    ...investments.filter(item => item.maturityDate).map(item => ({ date: item.maturityDate!, title: item.name, amount: item.currentValue, kind: "investimento" as const, source: "Vencimento de investimento" })),
+  ].filter(event => event.date.slice(0, 7) === calendarMonth).sort((a, b) => a.date.localeCompare(b.date)), [items, recurringItems, goals, investments, calendarMonth]);
   const calendarCells = useMemo(() => {
     const [year, month] = calendarMonth.split("-").map(Number);
     const offset = (new Date(year, month - 1, 1).getDay() + 6) % 7;
@@ -523,8 +526,10 @@ function Dashboard() {
     const investedAmount = Number(investmentAmount.replace(",", "."));
     const currentValue = Number(investmentCurrentValue.replace(",", "."));
     if (!investmentName.trim() || !Number.isFinite(investedAmount) || investedAmount <= 0 || !Number.isFinite(currentValue) || currentValue < 0) return;
-    setInvestments(current => [...current, { id: crypto.randomUUID(), name: investmentName.trim(), institution: investmentInstitution.trim(), category: investmentCategory, investedAmount, currentValue }]);
-    setInvestmentName(""); setInvestmentInstitution(""); setInvestmentAmount(""); setInvestmentCurrentValue("");
+    const annualYield = investmentAnnualYield.trim() === "" ? undefined : Number(investmentAnnualYield.replace(",", "."));
+    if (annualYield !== undefined && (!Number.isFinite(annualYield) || annualYield < 0 || annualYield > 1000)) return;
+    setInvestments(current => [...current, { id: crypto.randomUUID(), name: investmentName.trim(), institution: investmentInstitution.trim(), category: investmentCategory, investedAmount, currentValue, ...(investmentMaturityDate ? { maturityDate: investmentMaturityDate } : {}), ...(annualYield !== undefined ? { annualYield } : {}) }]);
+    setInvestmentName(""); setInvestmentInstitution(""); setInvestmentAmount(""); setInvestmentCurrentValue(""); setInvestmentMaturityDate(""); setInvestmentAnnualYield("");
   }
   function updateInvestment(id: string, currentValue: number) { setInvestments(current => current.map(item => item.id === id ? { ...item, currentValue: Math.max(0, currentValue) } : item)); }
   function deleteInvestment(id: string) { if (!confirm("Deseja excluir este investimento do acompanhamento?")) return; setInvestments(current => current.filter(item => item.id !== id)); }
@@ -816,6 +821,8 @@ function Dashboard() {
                 <label>Tipo<select value={investmentCategory} onChange={e=>setInvestmentCategory(e.target.value)}><option>Renda fixa</option><option>Ações</option><option>Fundos imobiliários</option><option>Fundos de investimento</option><option>Criptomoedas</option><option>Previdência</option><option>Outros</option></select></label>
                 <label>Valor investido (R$)<input required type="number" min="0.01" step="0.01" value={investmentAmount} onChange={e=>setInvestmentAmount(e.target.value)} placeholder="1000,00"/></label>
                 <label>Valor atual (R$)<input required type="number" min="0" step="0.01" value={investmentCurrentValue} onChange={e=>setInvestmentCurrentValue(e.target.value)} placeholder="1050,00"/></label>
+                <label>Data de vencimento (opcional)<input type="date" min={localDateInput()} value={investmentMaturityDate} onChange={e=>setInvestmentMaturityDate(e.target.value)}/></label>
+                <label>Rentabilidade anual esperada (%) (opcional)<input type="number" min="0" max="1000" step="0.1" value={investmentAnnualYield} onChange={e=>setInvestmentAnnualYield(e.target.value)} placeholder="Ex.: 10"/></label>
               </div>
               <button className="primary-button" type="submit" disabled={!investmentName.trim() || !investmentAmount || !investmentCurrentValue || Number(investmentAmount) <= 0 || Number(investmentCurrentValue) < 0}>Adicionar investimento</button>
             </form>
@@ -826,11 +833,12 @@ function Dashboard() {
                 return <article className="investment-card" key={item.id}>
                   <div className="investment-card-heading"><div><b>{item.name}</b><small>{item.category}{item.institution ? ` · ${item.institution}` : ""}</small></div><strong className={gain >= 0 ? "investment-positive" : "investment-negative"}>{gain >= 0 ? "+" : ""}{money(gain)}</strong></div>
                   <div className="investment-card-values"><span>Investido <b>{money(item.investedAmount)}</b></span><span>Rentabilidade <b className={gain >= 0 ? "investment-positive" : "investment-negative"}>{percent >= 0 ? "+" : ""}{percent.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</b></span></div>
+                  {item.maturityDate && (() => { const days = Math.ceil((new Date(item.maturityDate + "T12:00:00").getTime() - new Date(localDateInput() + "T12:00:00").getTime()) / 86400000); const monthlyRate = Math.pow(1 + Math.max(0, item.annualYield || 0) / 100, 1 / 12) - 1; const months = Math.max(0, days / 30.4375); const projected = item.currentValue * Math.pow(1 + monthlyRate, months); return <div className="investment-maturity"><b>{days < 0 ? "Vencido" : days === 0 ? "Vence hoje" : `Vence em ${days} dia${days === 1 ? "" : "s"}`}</b><span>Data: {new Date(item.maturityDate + "T12:00:00").toLocaleDateString("pt-BR")}</span>{item.annualYield !== undefined && <span>Valor bruto estimado no vencimento: <strong>{money(projected)}</strong></span>}</div>; })()}
                   <div className="investment-card-update"><label>Valor atual (R$)<input type="number" min="0" step="0.01" value={item.currentValue} onChange={e=>updateInvestment(item.id,Number(e.target.value)||0)}/></label><button type="button" className="goal-delete" onClick={()=>deleteInvestment(item.id)} aria-label={`Excluir ${item.name}`}><Trash2 size={16}/></button></div>
                 </article>;
               })}
             </div>
-            <p className="investment-storage-note">Os dados ficam salvos neste navegador e vinculados à conta conectada. Os valores não são atualizados automaticamente pela instituição financeira. Para evitar duplicidade no patrimônio, não cadastre a mesma aplicação também como bem na seção “Meu patrimônio”.</p>
+            <p className="investment-storage-note">Os dados ficam salvos neste navegador e vinculados à conta conectada. Vencimentos aparecem no calendário financeiro. Projeções usam a taxa anual informada e são estimativas brutas; os valores não são atualizados automaticamente pela instituição financeira. Para evitar duplicidade no patrimônio, não cadastre a mesma aplicação também como bem na seção “Meu patrimônio”.</p>
           </div>
         </section>
         <section className="panel debts-panel" id="dividas">
@@ -920,7 +928,7 @@ function Dashboard() {
               <div className="calendar-toolbar"><div><h4>Calendário financeiro</h4><p>Vencimentos, lançamentos e prazos das suas metas</p></div><div className="calendar-month-controls"><button type="button" aria-label="Mês anterior" onClick={() => changeCalendarMonth(-1)}>‹</button><strong>{new Date(Number(calendarMonth.slice(0,4)),Number(calendarMonth.slice(5,7))-1,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}</strong><button type="button" aria-label="Próximo mês" onClick={() => changeCalendarMonth(1)}>›</button></div></div>
               <div className="calendar-grid calendar-weekdays">{["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(day=><span key={day}>{day}</span>)}</div>
               <div className="calendar-grid calendar-days">{calendarCells.map((day,index)=>day ? <button type="button" key={day} className={`calendar-day ${selectedCalendarDay===day?"selected":""} ${day===localDateInput()?"today":""}`} onClick={()=>setSelectedCalendarDay(day)}><span>{Number(day.slice(8,10))}</span>{calendarEvents.some(event=>event.date===day) && <i/>}</button> : <span className="calendar-day empty" key={`empty-${index}`}/>)}</div>
-              <div className="calendar-day-details"><b>{new Date(selectedCalendarDay+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</b>{selectedDayEvents.length ? selectedDayEvents.map((event,index)=><div className="calendar-event" key={`${event.source}-${event.title}-${index}`}><span className={event.kind==="entrada"?"calendar-event-income":event.kind==="meta"?"calendar-event-goal":"calendar-event-expense"}/><div><strong>{event.title}</strong><small>{event.source} · {event.kind==="entrada"?"Receita":event.kind==="meta"?"Meta":"Despesa"}</small></div><b>{money(event.amount)}</b></div>) : <p>Nenhum compromisso registrado para este dia.</p>}</div>
+              <div className="calendar-day-details"><b>{new Date(selectedCalendarDay+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</b>{selectedDayEvents.length ? selectedDayEvents.map((event,index)=><div className="calendar-event" key={`${event.source}-${event.title}-${index}`}><span className={event.kind==="entrada"?"calendar-event-income":event.kind==="meta"?"calendar-event-goal":"calendar-event-expense"}/><div><strong>{event.title}</strong><small>{event.source} · {event.kind==="entrada"?"Receita":event.kind==="meta"?"Meta":event.kind==="investimento"?"Vencimento":"Despesa"}</small></div><b>{money(event.amount)}</b></div>) : <p>Nenhum compromisso registrado para este dia.</p>}</div>
               <div className="calendar-legend"><span><i className="calendar-event-expense"/>Despesas</span><span><i className="calendar-event-income"/>Receitas</span><span><i className="calendar-event-goal"/>Metas</span></div>
               <p className="calendar-note">O calendário reúne transações registradas, próxima ocorrência das recorrências ativas e prazos das metas. Cadastre vencimentos como recorrências para acompanhá-los aqui.</p>
             </section>
