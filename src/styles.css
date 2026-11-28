@@ -291,3 +291,35 @@
 .financial-assistant-note{margin:13px 0 0;color:#9aa69f;font-size:9px;line-height:1.5}
 .page-transactions .financial-assistant-panel,.page-planning .financial-assistant-panel,.page-recurring .financial-assistant-panel,.page-settings .financial-assistant-panel{display:none}
 @media(max-width:650px){.financial-assistant-panel{padding:16px}.financial-tip{padding:11px}}
+
+/* Calendário financeiro */
+.financial-calendar{padding:17px 0 20px;border-bottom:1px solid #f0f3f1}
+.calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+.calendar-toolbar h4{margin:0;color:#263a30;font-size:13px}
+.calendar-toolbar p{margin:5px 0 0;color:#89968f;font-size:10px}
+.calendar-month-controls{display:flex;align-items:center;gap:9px}
+.calendar-month-controls strong{min-width:112px;color:#34463d;text-align:center;text-transform:capitalize;font-size:11px}
+.calendar-month-controls button{width:29px;height:29px;border:1px solid #e7ede9;border-radius:8px;background:#fff;color:#526b5c;font-size:20px;line-height:1;cursor:pointer}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.calendar-weekdays{margin-bottom:6px}
+.calendar-weekdays span{text-align:center;color:#98a59e;font-size:9px;font-weight:700}
+.calendar-day{position:relative;display:flex;min-height:43px;align-items:center;justify-content:center;border:1px solid #edf1ee;border-radius:8px;background:#fff;color:#526157;font-size:11px;cursor:pointer}
+.calendar-day.selected{border-color:#07966d;background:#eff8f2;color:#087a59;font-weight:800}
+.calendar-day.today span{text-decoration:underline;text-underline-offset:3px}
+.calendar-day i{position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:#e3a23b}
+.calendar-day.empty{border-color:transparent;background:transparent;cursor:default}
+.calendar-day-details{margin-top:15px;padding:13px;border:1px solid #edf1ee;border-radius:10px;background:#fbfdfb}
+.calendar-day-details>b{display:block;margin-bottom:9px;color:#34463d;font-size:11px;text-transform:capitalize}
+.calendar-day-details>p{margin:0;color:#98a59e;font-size:10px}
+.calendar-event{display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px solid #edf1ee}
+.calendar-event>span,.calendar-legend i{flex:0 0 8px;width:8px;height:8px;border-radius:50%}
+.calendar-event-expense{background:#e3a23b}.calendar-event-income{background:#07966d}.calendar-event-goal{background:#7b83c9}
+.calendar-event div{flex:1;min-width:0}
+.calendar-event strong,.calendar-event small{display:block}
+.calendar-event strong{overflow:hidden;color:#34463d;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.calendar-event small{margin-top:3px;color:#98a59e;font-size:9px}
+.calendar-event>b{color:#526157;font-size:10px;white-space:nowrap}
+.calendar-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px}
+.calendar-legend span{display:flex;align-items:center;gap:5px;color:#89968f;font-size:9px}
+.calendar-note{margin:12px 0 0;color:#98a59e;font-size:9px;line-height:1.5}
+@media(max-width:650px){.calendar-toolbar{align-items:flex-start;flex-direction:column}.calendar-month-controls{width:100%;justify-content:space-between}.calendar-day{min-height:39px}}
