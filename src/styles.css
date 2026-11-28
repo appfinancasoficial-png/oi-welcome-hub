@@ -816,3 +816,64 @@
     transform: none;
   }
 }
+
+
+/* Fundo sutil com contraste confortável em todas as telas internas */
+.finance-app {
+  background: #f1f7f3;
+}
+.finance-app .main-content {
+  background:
+    radial-gradient(ellipse at 12% 4%, rgba(190, 230, 204, .22), transparent 34%),
+    radial-gradient(ellipse at 92% 28%, rgba(211, 237, 220, .20), transparent 38%),
+    linear-gradient(145deg, #f7faf8 0%, #eef5f0 52%, #f4f8f5 100%);
+}
+.finance-app .dashboard {
+  position: relative;
+  isolation: isolate;
+}
+.finance-app .panel,
+.finance-app .metric-card,
+.finance-app .settings-panel,
+.finance-app .transactions-panel,
+.finance-app .balance-card {
+  background-color: #fff;
+  border-color: #dfeae3;
+}
+.finance-app .panel-heading h3,
+.finance-app .transactions-heading h3,
+.finance-app .welcome-row h2,
+.finance-app .metric-value,
+.finance-app .budget-details b {
+  color: #1d352a;
+}
+.finance-app .muted,
+.finance-app .panel-heading p,
+.finance-app .transactions-heading p,
+.finance-app .metric-card p {
+  color: #687b70;
+}
+.finance-app .topbar {
+  background: rgba(255, 255, 255, .94);
+  border-bottom-color: #dfeae3;
+}
+.finance-app .sidebar {
+  background: #fcfefc;
+  border-right-color: #dfeae3;
+}
+.finance-app .transactions-panel thead,
+.finance-app .table-scroll th {
+  background: #f3f8f4;
+}
+.finance-app .transactions-panel td {
+  border-top-color: #eaf1ec;
+}
+.finance-app .budget-note {
+  background: #edf8f1;
+  color: #286b4d;
+}
+@media (prefers-reduced-motion: reduce) {
+  .finance-app .main-content {
+    scroll-behavior: auto;
+  }
+}
