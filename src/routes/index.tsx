@@ -403,7 +403,19 @@ function Dashboard() {
         : remainingTarget / monthsUntilRetirement
       : remainingTarget > 0 ? null : 0;
     const currentMonthlyContribution = Math.max(0, Number(incomeProjectionMonthly) || 0);
-    return { currentAge, targetAge, monthlyIncome, inssBenefit, monthlyIncomeGap, monthsUntilRetirement, requiredCapital, currentCapital, projectedCapital, projectedMonthlyIncome, requiredMonthlyContribution, currentMonthlyContribution, contributionDifference: requiredMonthlyContribution === null ? null : Math.max(0, requiredMonthlyContribution - currentMonthlyContribution), reached: projectedCapital >= requiredCapital, valid: targetAge > currentAge && monthlyIncome > 0 && annualWithdrawalRate > 0 };
+    let earliestRetirementMonths = requiredCapital <= currentCapital ? 0 : null;
+    let earliestRetirementCapital = currentCapital;
+    if (earliestRetirementMonths === null) {
+      for (let month = 1; month <= 1200; month += 1) {
+        earliestRetirementCapital = earliestRetirementCapital * (1 + monthlyRate) + currentMonthlyContribution;
+        if (earliestRetirementCapital >= requiredCapital) {
+          earliestRetirementMonths = month;
+          break;
+        }
+      }
+    }
+    const earliestRetirementAge = earliestRetirementMonths === null ? null : currentAge + Math.ceil(earliestRetirementMonths / 12);
+    return { currentAge, targetAge, monthlyIncome, inssBenefit, monthlyIncomeGap, monthsUntilRetirement, requiredCapital, currentCapital, projectedCapital, projectedMonthlyIncome, requiredMonthlyContribution, currentMonthlyContribution, contributionDifference: requiredMonthlyContribution === null ? null : Math.max(0, requiredMonthlyContribution - currentMonthlyContribution), earliestRetirementMonths, earliestRetirementCapital, earliestRetirementAge, reached: projectedCapital >= requiredCapital, valid: targetAge > currentAge && monthlyIncome > 0 && annualWithdrawalRate > 0 };
   }, [retirementCurrentAge, retirementTargetAge, retirementMonthlyIncome, retirementInssBenefit, financialIndependenceRate, investments, incomeProjectionMonthly, incomeProjectionRate]);
   const financialIndependenceTimeline = useMemo(() => {
     const target = financialIndependencePlan.requiredCapital;
@@ -1064,6 +1076,16 @@ function Dashboard() {
                     <div className="passive-income-progress-track" role="progressbar" aria-label="Progresso da meta de aposentadoria" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100, retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100))}><div style={{width:`${Math.min(100, retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100)}%`}}/></div>
                     <p className="passive-income-progress-label">{retirementPlan.reached ? "Projeção alcança o patrimônio estimado necessário." : `Projeção cobre ${(retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100).toFixed(1).replace(".",",")}% do patrimônio necessário.`}</p>
                     <p className="passive-income-goal-detail">O INSS cobriria <strong>{money(Math.min(retirementPlan.inssBenefit, retirementPlan.monthlyIncome))}</strong> da renda desejada; a carteira precisaria complementar <strong>{money(retirementPlan.monthlyIncomeGap)}</strong> por mês. Renda estimada da carteira: <strong>{money(retirementPlan.projectedMonthlyIncome)}</strong>. {retirementPlan.reached ? "Pelas premissas informadas, a meta seria alcançada." : `A diferença estimada seria de ${money(retirementPlan.gap)}.`}</p>
+                    <div className="retirement-earliest-result">
+                      <div className="investment-chart-heading"><h6>Quando você poderá se aposentar?</h6><p>Estimativa baseada no patrimônio atual, nos aportes mensais, na rentabilidade informada e na renda complementar do INSS.</p></div>
+                      {retirementPlan.earliestRetirementMonths === null
+                        ? <p className="retirement-earliest-age">A meta não é alcançada em até 100 anos com os parâmetros atuais.</p>
+                        : <>
+                          <div><small>Primeira idade estimada para aposentadoria</small><strong>{retirementPlan.earliestRetirementAge} anos</strong></div>
+                          <p>{retirementPlan.earliestRetirementMonths === 0 ? "Sua carteira atual já alcança o patrimônio necessário para complementar a renda desejada." : `Você alcançaria o patrimônio necessário em aproximadamente ${Math.floor(retirementPlan.earliestRetirementMonths / 12)} anos e ${retirementPlan.earliestRetirementMonths % 12} meses, aos ${retirementPlan.earliestRetirementAge} anos.`}</p>
+                          <p>Patrimônio estimado nesse momento: <strong>{money(retirementPlan.earliestRetirementCapital)}</strong>.</p>
+                        </>}
+                    </div>
                     <div className="retirement-contribution-result">
                       <div><small>Aporte mensal necessário para atingir a meta</small><strong>{retirementPlan.requiredMonthlyContribution === null ? "Prazo insuficiente" : money(retirementPlan.requiredMonthlyContribution)}</strong></div>
                       <div><small>Seu aporte mensal atual na simulação</small><strong>{money(retirementPlan.currentMonthlyContribution)}</strong></div>
