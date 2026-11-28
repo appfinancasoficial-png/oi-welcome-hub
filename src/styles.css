@@ -565,3 +565,8 @@
 .retirement-earliest-result strong{color:#087b59;font-size:18px}
 .retirement-earliest-result p{margin:0;color:#52645a;font-size:12px;line-height:1.5}
 .retirement-earliest-result .retirement-earliest-age{font-weight:600;color:#52645a}
+
+/* Ajustes do simulador de aposentadoria com inflação */
+.retirement-planner-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.retirement-planner-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:650px){.retirement-planner-fields,.retirement-planner-stats{grid-template-columns:1fr}}
