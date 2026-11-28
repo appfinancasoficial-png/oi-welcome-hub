@@ -275,3 +275,19 @@
 .unusual-spending-empty{padding:16px 0}
 .unusual-spending-footnote{margin:14px 0 0}
 @media(max-width:650px){.unusual-spending-panel{padding:16px}.unusual-spending-row{padding:11px}}
+
+/* Assistente financeiro com recomendações automáticas */
+.financial-assistant-panel{margin-top:17px;padding:21px;overflow:hidden}
+.financial-tip-list{display:grid;gap:10px;margin-top:15px}
+.financial-tip{display:flex;align-items:flex-start;gap:11px;padding:13px;border:1px solid #edf1ee;border-radius:10px;background:#fbfdfb}
+.financial-tip-mark{display:grid;flex:0 0 23px;width:23px;height:23px;place-items:center;border-radius:50%;background:#edf3ef;color:#526b5c;font-size:12px;font-weight:800}
+.financial-tip-warning{border-color:#f4e4d7;background:#fffaf5}
+.financial-tip-warning .financial-tip-mark{background:#fff0df;color:#b66a24}
+.financial-tip-success{border-color:#dcefe3;background:#f8fcf9}
+.financial-tip-success .financial-tip-mark{background:#e3f4e9;color:#168052}
+.financial-tip-info .financial-tip-mark{background:#eaf1f8;color:#47749b}
+.financial-tip b{color:#34463d;font-size:11px}
+.financial-tip p{margin:5px 0 0;color:#77857c;font-size:10px;line-height:1.55}
+.financial-assistant-note{margin:13px 0 0;color:#9aa69f;font-size:9px;line-height:1.5}
+.page-transactions .financial-assistant-panel,.page-planning .financial-assistant-panel,.page-recurring .financial-assistant-panel,.page-settings .financial-assistant-panel{display:none}
+@media(max-width:650px){.financial-assistant-panel{padding:16px}.financial-tip{padding:11px}}
