@@ -435,3 +435,16 @@
 .investment-chart-legend .current-dot{background:#07966d}
 .investment-comparison-card{grid-column:1/-1}
 @media(max-width:650px){.investment-analytics{grid-template-columns:1fr}.investment-comparison-card{grid-column:auto}.investment-chart{height:220px}.investment-chart-card{padding:13px}}
+
+/* Simulador de juros compostos para investimentos */
+.investment-simulator{grid-column:1/-1;padding:17px;border:1px solid #e2ece5;border-radius:12px;background:#f9fcfa}
+.investment-simulator-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-top:15px}
+.investment-simulator-fields label{display:grid;gap:6px;color:#68786e;font-size:10px;font-weight:700}
+.investment-simulator-fields input{width:100%;height:38px;padding:0 10px;border:1px solid #e1eae4;border-radius:8px;background:#fff;color:#34463d;font-size:11px}
+.investment-simulation-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.investment-simulation-summary>div{display:grid;gap:6px;padding:12px;border:1px solid #e6eee9;border-radius:9px;background:#fff}
+.investment-simulation-summary small{color:#87958d;font-size:9px}
+.investment-simulation-summary b{color:#293d32;font-size:15px}
+.investment-simulation-chart{height:260px}
+.investment-simulator-note{margin:10px 0 0;color:#87958d;font-size:9px;line-height:1.6}
+@media(max-width:650px){.investment-simulator{grid-column:auto;padding:13px}.investment-simulator-fields{grid-template-columns:1fr 1fr}.investment-simulation-summary{grid-template-columns:1fr}.investment-simulation-summary>div{display:flex;align-items:center;justify-content:space-between}.investment-simulation-summary b{font-size:13px}.investment-simulation-chart{height:225px}}
