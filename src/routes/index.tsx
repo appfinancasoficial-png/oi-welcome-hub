@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { AuthScreen } from "@/components/AuthScreen";
-import { getTransactions, insertTransaction, removeTransaction, restoreSession, signOut, updateAccount, updateTransaction, getGoals, insertGoals, insertGoal, updateGoal, removeGoal, getRecurringTransactions, insertRecurringTransaction, updateRecurringTransaction, removeRecurringTransaction, processRecurringTransactions, getCategoryBudgets, upsertCategoryBudget, removeCategoryBudget, type AuthSession, type DatabaseTransaction, type DatabaseGoal, type DatabaseRecurringTransaction, type DatabaseCategoryBudget } from "@/lib/supabase-rest";
+import { getTransactions, insertTransaction, removeTransaction, restoreSession, signOut, updateAccount, updateTransaction, getGoals, insertGoals, insertGoal, updateGoal, removeGoal, getRecurringTransactions, insertRecurringTransaction, updateRecurringTransaction, removeRecurringTransaction, processRecurringTransactions, getCategoryBudgets, upsertCategoryBudget, removeCategoryBudget, getUserFinancialData, saveUserFinancialData, type AuthSession, type DatabaseTransaction, type DatabaseGoal, type DatabaseRecurringTransaction, type DatabaseCategoryBudget } from "@/lib/supabase-rest";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, ChartNoAxesCombined, ChevronDown, CreditCard, Filter, Home, LogOut, Menu, Pencil, Plus, Printer, Search, Settings, Trash2, Wallet, X } from "lucide-react";
 
@@ -78,6 +78,7 @@ function Dashboard() {
   const [retirementInflationRate, setRetirementInflationRate] = useState("4");
   const [retirementProgressSnapshots, setRetirementProgressSnapshots] = useState<{ year: number; age: number; portfolio: number; recordedAt: string }[]>([]);
   const [retirementProgressLoaded, setRetirementProgressLoaded] = useState(false);
+  const [financialCloudLoaded, setFinancialCloudLoaded] = useState(false);
   const [investmentName, setInvestmentName] = useState("");
   const [investmentInstitution, setInvestmentInstitution] = useState("");
   const [investmentCategory, setInvestmentCategory] = useState("Renda fixa");
@@ -138,6 +139,76 @@ function Dashboard() {
   const [backupError, setBackupError] = useState("");
   useEffect(() => { let active = true; restoreSession().then(async current => { if (!active) return; setSession(current); if (current) { try { await processRecurringTransactions(); const [rows, recurringRows] = await Promise.all([getTransactions(), getRecurringTransactions()]); if (active) { setItems(rows.map(fromDatabase)); setRecurringItems(recurringRows.map(fromRecurring)); } } catch (error) { if (active) setCloudError(error instanceof Error ? error.message : "Erro ao carregar transações."); } } if (active) setAuthLoading(false); }).catch(error => { if (active) { setCloudError(error instanceof Error ? error.message : "Erro ao iniciar."); setAuthLoading(false); } }); return () => { active = false; }; }, []);
   useEffect(() => { if (!session) return; setAccountName(String(session.user.user_metadata?.["full_name"] || "")); }, [session?.user.id]);
+  useEffect(() => {
+    if (!session) { setFinancialCloudLoaded(false); return; }
+    let active = true;
+    setFinancialCloudLoaded(false);
+    const keys = {
+      budget: `conta-clara-budget:${session.user.id}`,
+      debts: `conta-clara-debts:${session.user.id}`,
+      assets: `conta-clara-assets:${session.user.id}`,
+      investments: `conta-clara-investments:${session.user.id}`,
+      passiveIncomeGoal: `conta-clara-passive-income-goal:${session.user.id}`,
+      financialIndependence: `conta-clara-financial-independence:${session.user.id}`,
+      retirementProgress: `conta-clara-retirement-progress:${session.user.id}`,
+      investmentIncomes: `conta-clara-investment-incomes:${session.user.id}`,
+      investmentHistory: `conta-clara-investment-history:${session.user.id}`,
+      netWorth: `conta-clara-net-worth:${session.user.id}`,
+    };
+    const readLocal = () => Object.fromEntries(Object.entries(keys).flatMap(([name, key]) => {
+      const value = window.localStorage.getItem(key);
+      return value === null ? [] : [[name, value]];
+    }));
+    const parse = (value: unknown, fallback: unknown) => {
+      if (typeof value !== "string") return fallback;
+      try { return JSON.parse(value); } catch { return fallback; }
+    };
+    const hydrate = (data: Record<string, unknown>) => {
+      Object.entries(keys).forEach(([name, key]) => {
+        const value = data[name];
+        if (typeof value === "string") window.localStorage.setItem(key, value);
+      });
+      if (typeof data.budget === "string") { const value = Number(data.budget); if (Number.isFinite(value) && value > 0) setBudget(value); }
+      if (typeof data.debts === "string") setDebts(parse(data.debts, []) as Debt[]);
+      if (typeof data.assets === "string") setAssets(parse(data.assets, []) as Asset[]);
+      if (typeof data.investments === "string") setInvestments(parse(data.investments, []) as Investment[]);
+      if (typeof data.passiveIncomeGoal === "string") setPassiveIncomeGoal(data.passiveIncomeGoal);
+      if (typeof data.financialIndependence === "string") {
+        const value = parse(data.financialIndependence, {}) as Record<string, unknown>;
+        setFinancialIndependenceExpense(typeof value.monthlyExpense === "string" ? value.monthlyExpense : "3000");
+        setFinancialIndependenceRate(typeof value.withdrawalRate === "string" ? value.withdrawalRate : "4");
+        setRetirementCurrentAge(typeof value.currentAge === "string" ? value.currentAge : "30");
+        setRetirementTargetAge(typeof value.targetAge === "string" ? value.targetAge : "60");
+        setRetirementMonthlyIncome(typeof value.retirementIncome === "string" ? value.retirementIncome : "3000");
+        setRetirementInssBenefit(typeof value.inssBenefit === "string" ? value.inssBenefit : "0");
+        setRetirementInflationRate(typeof value.inflationRate === "string" ? value.inflationRate : "4");
+      }
+      if (typeof data.retirementProgress === "string") setRetirementProgressSnapshots(parse(data.retirementProgress, []) as { year: number; age: number; portfolio: number; recordedAt: string }[]);
+      if (typeof data.investmentIncomes === "string") setInvestmentIncomes(parse(data.investmentIncomes, []) as InvestmentIncome[]);
+      if (typeof data.investmentHistory === "string") setInvestmentSnapshots(parse(data.investmentHistory, []) as InvestmentSnapshot[]);
+      if (typeof data.netWorth === "string") setNetWorthSnapshots(parse(data.netWorth, []) as NetWorthSnapshot[]);
+      setBudgetLoaded(true); setDebtsLoaded(true); setAssetsLoaded(true); setInvestmentsLoaded(true);
+      setPassiveIncomeGoalLoaded(true); setFinancialIndependenceLoaded(true); setRetirementProgressLoaded(true);
+      setInvestmentIncomesLoaded(true); setInvestmentSnapshotsLoaded(true); setNetWorthSnapshotsLoaded(true);
+    };
+    void (async () => {
+      try {
+        const remote = await getUserFinancialData(session.user.id);
+        if (!active) return;
+        if (remote?.dados && Object.keys(remote.dados).length > 0) {
+          hydrate(remote.dados);
+        } else {
+          const local = readLocal();
+          if (Object.keys(local).length > 0) await saveUserFinancialData(session.user.id, local);
+        }
+        if (active) { setFinancialCloudLoaded(true); setCloudError(""); }
+      } catch (error) {
+        if (active) { setFinancialCloudLoaded(true); setCloudError(error instanceof Error ? error.message : "Não foi possível sincronizar seus dados financeiros na nuvem."); }
+      }
+    })();
+    return () => { active = false; };
+  }, [session?.user.id]);
+
   useEffect(() => { if (!session) return; const saved = window.localStorage.getItem(`conta-clara-budget:${session.user.id}`); const parsed = saved === null ? 4200 : Number(saved); setBudget(Number.isFinite(parsed) && parsed > 0 ? parsed : 4200); setBudgetLoaded(true); }, [session?.user.id]);
   useEffect(() => { if (session && budgetLoaded) window.localStorage.setItem(`conta-clara-budget:${session.user.id}`, String(budget)); }, [budget, budgetLoaded, session?.user.id]);
   useEffect(() => {
@@ -337,6 +408,26 @@ function Dashboard() {
     setNetWorthSnapshotsLoaded(true);
   }, [session?.user.id]);
   useEffect(() => { if (session && netWorthSnapshotsLoaded) window.localStorage.setItem(`conta-clara-net-worth:${session.user.id}`, JSON.stringify(netWorthSnapshots)); }, [netWorthSnapshots, netWorthSnapshotsLoaded, session?.user.id]);
+  useEffect(() => {
+    if (!session || !financialCloudLoaded || !budgetLoaded || !debtsLoaded || !assetsLoaded || !investmentsLoaded || !passiveIncomeGoalLoaded || !financialIndependenceLoaded || !retirementProgressLoaded || !investmentIncomesLoaded || !investmentSnapshotsLoaded || !netWorthSnapshotsLoaded) return;
+    const timer = window.setTimeout(() => {
+      const dados = {
+        budget: String(budget),
+        debts: JSON.stringify(debts),
+        assets: JSON.stringify(assets),
+        investments: JSON.stringify(investments),
+        passiveIncomeGoal,
+        financialIndependence: JSON.stringify({ monthlyExpense: financialIndependenceExpense, withdrawalRate: financialIndependenceRate, currentAge: retirementCurrentAge, targetAge: retirementTargetAge, retirementIncome: retirementMonthlyIncome, inssBenefit: retirementInssBenefit, inflationRate: retirementInflationRate }),
+        retirementProgress: JSON.stringify(retirementProgressSnapshots),
+        investmentIncomes: JSON.stringify(investmentIncomes),
+        investmentHistory: JSON.stringify(investmentSnapshots),
+        netWorth: JSON.stringify(netWorthSnapshots),
+      };
+      void saveUserFinancialData(session.user.id, dados).catch(error => setCloudError(error instanceof Error ? error.message : "Falha ao sincronizar dados financeiros."));
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [session?.user.id, financialCloudLoaded, budget, budgetLoaded, debts, debtsLoaded, assets, assetsLoaded, investments, investmentsLoaded, passiveIncomeGoal, passiveIncomeGoalLoaded, financialIndependenceExpense, financialIndependenceRate, retirementCurrentAge, retirementTargetAge, retirementMonthlyIncome, retirementInssBenefit, retirementInflationRate, financialIndependenceLoaded, retirementProgressSnapshots, retirementProgressLoaded, investmentIncomes, investmentIncomesLoaded, investmentSnapshots, investmentSnapshotsLoaded, netWorthSnapshots, netWorthSnapshotsLoaded]);
+
   useEffect(() => {
     if (!session || !assetsLoaded || !debtsLoaded || !netWorthSnapshotsLoaded) return;
     const month = localDateInput().slice(0, 7);
