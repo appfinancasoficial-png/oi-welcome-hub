@@ -490,3 +490,17 @@
 .investment-income-row>div b{overflow-wrap:anywhere;color:#293d32;font-size:12px}
 .investment-income-row>strong{color:#087b59;font-size:13px}
 @media(max-width:650px){.investment-income-summary{grid-template-columns:1fr}.investment-income-form{grid-template-columns:1fr}.investment-income-note-field{grid-column:auto}.investment-income-row{gap:8px}.investment-income-row>strong{font-size:11px}}
+
+/* Calculadora de renda mensal futura */
+.investment-income-projection{display:grid;gap:14px;margin:18px 0;padding:16px;border:1px solid #dcebe2;border-radius:14px;background:#fbfdfb}
+.investment-income-projection-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.investment-income-projection-summary>div{display:grid;gap:6px;padding:12px;border-radius:10px;background:#eef6f1}
+.investment-income-projection-summary small{color:#718177;font-size:10px}
+.investment-income-projection-summary b{color:#087b59;font-size:15px}
+.investment-income-projection-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.investment-income-projection-fields label{display:grid;gap:6px;color:#52645a;font-size:11px;font-weight:600}
+.investment-income-projection-fields input{width:100%;min-width:0;padding:10px;border:1px solid #dce6df;border-radius:8px;background:#fff;color:#263b30;font:inherit}
+.investment-income-projection-chart{width:100%;height:220px}
+.investment-income-projection-result{display:flex;flex-wrap:wrap;gap:8px 18px;color:#718177;font-size:10px}
+.investment-income-projection-result b{color:#293d32}
+@media(max-width:650px){.investment-income-projection-summary,.investment-income-projection-fields{grid-template-columns:1fr}.investment-income-projection-chart{height:190px}}
