@@ -68,6 +68,9 @@ function Dashboard() {
   const [incomeProjectionMonths, setIncomeProjectionMonths] = useState("60");
   const [passiveIncomeGoal, setPassiveIncomeGoal] = useState("3000");
   const [passiveIncomeGoalLoaded, setPassiveIncomeGoalLoaded] = useState(false);
+  const [financialIndependenceExpense, setFinancialIndependenceExpense] = useState("3000");
+  const [financialIndependenceRate, setFinancialIndependenceRate] = useState("4");
+  const [financialIndependenceLoaded, setFinancialIndependenceLoaded] = useState(false);
   const [investmentName, setInvestmentName] = useState("");
   const [investmentInstitution, setInvestmentInstitution] = useState("");
   const [investmentCategory, setInvestmentCategory] = useState("Renda fixa");
@@ -237,6 +240,23 @@ function Dashboard() {
   }, [passiveIncomeGoal, passiveIncomeGoalLoaded, session?.user.id]);
   useEffect(() => {
     if (!session) return;
+    setFinancialIndependenceLoaded(false);
+    try {
+      const saved = window.localStorage.getItem(`conta-clara-financial-independence:${session.user.id}`);
+      const parsed = saved ? JSON.parse(saved) as { monthlyExpense?: string; withdrawalRate?: string } : {};
+      setFinancialIndependenceExpense(typeof parsed.monthlyExpense === "string" && Number(parsed.monthlyExpense) > 0 ? parsed.monthlyExpense : "3000");
+      setFinancialIndependenceRate(typeof parsed.withdrawalRate === "string" && Number(parsed.withdrawalRate) > 0 ? parsed.withdrawalRate : "4");
+    } catch {
+      setFinancialIndependenceExpense("3000");
+      setFinancialIndependenceRate("4");
+    }
+    setFinancialIndependenceLoaded(true);
+  }, [session?.user.id]);
+  useEffect(() => {
+    if (session && financialIndependenceLoaded) window.localStorage.setItem(`conta-clara-financial-independence:${session.user.id}`, JSON.stringify({ monthlyExpense: financialIndependenceExpense, withdrawalRate: financialIndependenceRate }));
+  }, [financialIndependenceExpense, financialIndependenceRate, financialIndependenceLoaded, session?.user.id]);
+  useEffect(() => {
+    if (!session) return;
     setInvestmentIncomesLoaded(false);
     try {
       const raw = window.localStorage.getItem(`conta-clara-investment-incomes:${session.user.id}`);
@@ -336,6 +356,17 @@ function Dashboard() {
     const progress = target > 0 ? Math.min(100, currentMonthly / target * 100) : 0;
     return { target, currentPortfolio, currentMonthly, projectedMonthly, requiredPortfolio, progress, remainingCapital: Math.max(0, requiredPortfolio - currentPortfolio), remainingIncome: Math.max(0, target - currentMonthly) };
   }, [passiveIncomeGoal, incomeProjectionRate, investments, investmentIncomeProjection.estimatedMonthlyIncome]);
+  const financialIndependencePlan = useMemo(() => {
+    const monthlyExpense = Math.max(0, Number(financialIndependenceExpense) || 0);
+    const withdrawalRate = Math.max(0, Number(financialIndependenceRate) || 0);
+    const currentPortfolio = investments.reduce((sum, item) => sum + item.currentValue, 0);
+    const annualExpense = monthlyExpense * 12;
+    const requiredCapital = withdrawalRate > 0 ? annualExpense / (withdrawalRate / 100) : 0;
+    const projectedPortfolio = investmentIncomeProjection.balance;
+    const progress = requiredCapital > 0 ? Math.min(100, currentPortfolio / requiredCapital * 100) : 0;
+    const projectedProgress = requiredCapital > 0 ? Math.min(100, projectedPortfolio / requiredCapital * 100) : 0;
+    return { monthlyExpense, withdrawalRate, annualExpense, currentPortfolio, requiredCapital, projectedPortfolio, progress, projectedProgress, capitalGap: Math.max(0, requiredCapital - currentPortfolio), projectedGap: Math.max(0, requiredCapital - projectedPortfolio) };
+  }, [financialIndependenceExpense, financialIndependenceRate, investments, investmentIncomeProjection.balance]);
   const investmentHistoryData = useMemo(() => investmentSnapshots.slice(-6).map(item => ({
     ...item,
     monthLabel: new Date(Number(item.month.slice(0, 4)), Number(item.month.slice(5, 7)) - 1, 1).toLocaleDateString("pt-BR", { month: "short", year: "2-digit" }).replace(".", ""),
@@ -939,6 +970,24 @@ function Dashboard() {
                 <div className="passive-income-progress-track" role="progressbar" aria-label="Progresso da meta de renda passiva" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(passiveIncomeGoalProgress.progress)}><div style={{width:`${passiveIncomeGoalProgress.progress}%`}}/></div>
                 <p className="passive-income-progress-label">{passiveIncomeGoalProgress.progress.toFixed(1).replace(".",",")}% da meta estimada com a carteira atual</p>
                 {Number(incomeProjectionRate)>0 ? <p className="passive-income-goal-detail">Para atingir essa renda com a taxa anual informada, o patrimônio estimado necessário é <strong>{money(passiveIncomeGoalProgress.requiredPortfolio)}</strong>. Ainda faltariam aproximadamente <strong>{money(passiveIncomeGoalProgress.remainingCapital)}</strong> em patrimônio, ou <strong>{money(passiveIncomeGoalProgress.remainingIncome)}</strong> por mês de renda estimada.</p> : <p className="passive-income-goal-detail">Informe uma taxa anual maior que zero para calcular o patrimônio necessário para sua meta.</p>}
+              </div>
+              <div className="financial-independence-panel">
+                <div className="investment-chart-heading"><h4>Painel de independência financeira</h4><p>Estime o patrimônio necessário para cobrir suas despesas com retiradas da carteira de investimentos.</p></div>
+                <div className="financial-independence-fields">
+                  <label>Despesas mensais desejadas (R$)<input type="number" min="1" step="0.01" value={financialIndependenceExpense} onChange={e=>setFinancialIndependenceExpense(e.target.value)} placeholder="Ex.: 3000"/></label>
+                  <label>Taxa anual de retirada (%)<input type="number" min="0.1" max="20" step="0.1" value={financialIndependenceRate} onChange={e=>setFinancialIndependenceRate(e.target.value)} placeholder="Ex.: 4"/></label>
+                </div>
+                <div className="financial-independence-stats">
+                  <div><small>Patrimônio atual</small><b>{money(financialIndependencePlan.currentPortfolio)}</b></div>
+                  <div><small>Patrimônio necessário</small><b>{money(financialIndependencePlan.requiredCapital)}</b></div>
+                  <div><small>Falta acumular</small><b>{money(financialIndependencePlan.capitalGap)}</b></div>
+                </div>
+                {financialIndependencePlan.requiredCapital > 0 ? <>
+                  <div className="passive-income-progress-track" role="progressbar" aria-label="Progresso rumo à independência financeira" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(financialIndependencePlan.progress)}><div style={{width:`${financialIndependencePlan.progress}%`}}/></div>
+                  <p className="passive-income-progress-label">{financialIndependencePlan.progress.toFixed(1).replace(".",",")}% do patrimônio estimado necessário já acumulado</p>
+                  <p className="passive-income-goal-detail">Com os aportes e a taxa da calculadora acima, seu patrimônio projetado em {investmentIncomeProjection.months} meses seria <strong>{money(financialIndependencePlan.projectedPortfolio)}</strong> ({financialIndependencePlan.projectedProgress.toFixed(1).replace(".",",")}% da meta).</p>
+                </> : <p className="passive-income-goal-detail">Informe despesas mensais e uma taxa de retirada maior que zero para calcular o patrimônio necessário.</p>}
+                <p className="investment-simulator-note">Cálculo simplificado: despesas mensais × 12 ÷ taxa anual de retirada. A taxa de 4% é apenas uma referência ilustrativa, não uma regra segura ou garantia. O modelo não considera impostos, custos, inflação, longevidade, volatilidade, variação dos gastos ou mudanças na carteira. Ajuste as despesas para o padrão de vida que deseja financiar.</p>
               </div>
               <div className="investment-income-projection-result"><span>Total estimado em aportes e carteira atual: <b>{money(investmentIncomeProjection.contributed)}</b></span><span>Rendimento projetado: <b>{money(investmentIncomeProjection.earnings)}</b></span><span>Renda mensal calculada pela taxa anual informada: <b>{money(investmentIncomeProjection.estimatedMonthlyIncome)}</b></span></div>
               <p className="investment-simulator-note">A carteira atual é calculada automaticamente com os valores atuais dos investimentos cadastrados. A projeção supõe reinvestimento, aportes no fim de cada mês e taxa constante. A renda mensal é uma estimativa simples (patrimônio projetado × taxa anual ÷ 12), não uma promessa de dividendos ou pagamentos. Não considera impostos, taxas, inflação, oscilações, vacância ou mudanças na distribuição. A taxa é hipotética e editável.</p>
