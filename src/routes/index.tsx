@@ -11,7 +11,7 @@ type Tx = { id: string; description: string; category: string; date: string; amo
 type Goal = { id: string; name: string; target: number; saved: number; deadline: string };
 type RecurringTransaction = { id: string; description: string; amount: number; kind: Kind; category: string; note: string; frequency: "semanal" | "mensal" | "anual"; startDate: string; endDate: string; nextDate: string; active: boolean };
 type CategoryBudget = { id: string; category: string; month: string; limit: number };
-type Debt = { id: string; name: string; creditor: string; originalAmount: number; remainingAmount: number; installmentAmount: number; installmentsTotal: number; installmentsPaid: number; dueDate: string };
+type Debt = { id: string; name: string; creditor: string; originalAmount: number; remainingAmount: number; installmentAmount: number; installmentsTotal: number; installmentsPaid: number; dueDate: string; extraMonthly?: number };
 const categories = ["Alimentação", "Moradia", "Transporte", "Saúde", "Lazer", "Renda", "Renda extra", "Educação", "Outros"];
 const money = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dateLabel = (s: string) => new Date(s + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
@@ -571,13 +571,33 @@ function Dashboard() {
               <div><small>Parcelas restantes registradas</small><b>{debts.reduce((sum,debt)=>sum+Math.max(0,debt.installmentsTotal-debt.installmentsPaid),0)}</b></div>
             </div>
             <div className="debt-list">
-              {debts.length === 0 ? <p className="empty-state">Nenhuma dívida cadastrada. Adicione uma acima para começar o acompanhamento.</p> : debts.map(debt => <article className="debt-card" key={debt.id}>
+              {debts.length === 0 ? <p className="empty-state">Nenhuma dívida cadastrada. Adicione uma acima para começar o acompanhamento.</p> : debts.map(debt => {
+                const extraMonthly = Math.max(0, debt.extraMonthly || 0);
+                const baseMonths = debt.installmentAmount > 0 ? Math.ceil(debt.remainingAmount / debt.installmentAmount) : null;
+                const acceleratedMonths = debt.installmentAmount + extraMonthly > 0 ? Math.ceil(debt.remainingAmount / (debt.installmentAmount + extraMonthly)) : null;
+                const finishLabel = (months: number | null) => {
+                  if (months === null || debt.remainingAmount <= 0) return debt.remainingAmount <= 0 ? "Quitada" : "Informe o valor da parcela";
+                  const date = new Date(); date.setDate(1); date.setMonth(date.getMonth() + months);
+                  return date.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+                };
+                const savedMonths = baseMonths !== null && acceleratedMonths !== null ? Math.max(0, baseMonths - acceleratedMonths) : 0;
+                return <article className="debt-card" key={debt.id}>
                 <div className="debt-card-heading"><div><b>{debt.name}</b><small>{debt.creditor || "Credor não informado"}{debt.dueDate ? ` · Próximo vencimento: ${new Date(debt.dueDate+"T12:00:00").toLocaleDateString("pt-BR")}` : ""}</small></div><button type="button" className="goal-delete" onClick={()=>deleteDebt(debt.id)} aria-label={`Excluir dívida ${debt.name}`}><Trash2 size={16}/></button></div>
                 <div className="debt-values"><div><small>Saldo devedor</small><strong>{money(debt.remainingAmount)}</strong></div><div><small>Valor original</small><b>{money(debt.originalAmount)}</b></div><div><small>Parcelas</small><b>{debt.installmentsTotal > 0 ? `${debt.installmentsPaid} de ${debt.installmentsTotal} pagas` : "Não informado"}</b></div></div>
                 <div className="debt-progress"><div style={{width:`${debt.originalAmount > 0 ? Math.min(100,Math.max(0,(1-debt.remainingAmount/debt.originalAmount)*100)) : 0}%`}}/></div>
                 <div className="debt-update-grid"><label>Saldo devedor atualizado (R$)<input type="number" min="0" max={debt.originalAmount} step="0.01" value={debt.remainingAmount} onChange={e=>updateDebt(debt.id,{remainingAmount:Math.min(debt.originalAmount,Math.max(0,Number(e.target.value)))})}/></label><label>Parcelas pagas<input type="number" min="0" max={debt.installmentsTotal || undefined} step="1" value={debt.installmentsPaid} onChange={e=>updateDebt(debt.id,{installmentsPaid:Math.max(0,Math.min(debt.installmentsTotal || Number.MAX_SAFE_INTEGER,Math.floor(Number(e.target.value)||0)))})}/></label><label>Próximo vencimento<input type="date" value={debt.dueDate} onChange={e=>updateDebt(debt.id,{dueDate:e.target.value})}/></label></div>
+                <div className="debt-simulator">
+                  <div className="debt-simulator-heading"><b>Simulador de quitação</b><small>Veja como um pagamento extra pode antecipar o fim da dívida</small></div>
+                  <label>Pagamento extra por mês (R$)<input type="number" min="0" step="0.01" value={extraMonthly} onChange={e=>updateDebt(debt.id,{extraMonthly:Math.max(0,Number(e.target.value)||0)})}/></label>
+                  <div className="debt-simulation-results">
+                    <div><small>Sem valor extra</small><b>{baseMonths === null ? "—" : baseMonths + (baseMonths === 1 ? " mês" : " meses")}</b><span>{finishLabel(baseMonths)}</span></div>
+                    <div><small>Com valor extra</small><b>{acceleratedMonths === null ? "—" : acceleratedMonths + (acceleratedMonths === 1 ? " mês" : " meses")}</b><span>{finishLabel(acceleratedMonths)}</span></div>
+                    <div><small>Tempo economizado</small><b>{baseMonths === null || acceleratedMonths === null ? "—" : savedMonths + (savedMonths === 1 ? " mês" : " meses")}</b><span>{extraMonthly > 0 && savedMonths > 0 ? "Quitação antecipada" : "Ajuste o valor extra"}</span></div>
+                  </div>
+                  <p>Estimativa simplificada: considera parcelas fixas abatendo diretamente o saldo, sem juros, multas ou novas cobranças. Confirme as condições e o saldo de quitação com o credor.</p>
+                </div>
                 {debt.remainingAmount === 0 && <p className="debt-paid-note">Dívida quitada. Parabéns!</p>}
-              </article>)}
+              </article>; })}
             </div>
             <p className="debt-storage-note">Os registros ficam salvos neste navegador e vinculados à conta conectada. Eles não alteram automaticamente suas transações nem o saldo bancário.</p>
           </div>
