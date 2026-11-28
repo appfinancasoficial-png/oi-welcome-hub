@@ -64,6 +64,10 @@ function Dashboard() {
   const [simulationMonthly, setSimulationMonthly] = useState("200");
   const [simulationAnnualRate, setSimulationAnnualRate] = useState("10");
   const [simulationMonths, setSimulationMonths] = useState("12");
+  const [compareCdbRate, setCompareCdbRate] = useState("10");
+  const [compareTreasuryRate, setCompareTreasuryRate] = useState("9.5");
+  const [compareSavingsRate, setCompareSavingsRate] = useState("6");
+  const [compareLciRate, setCompareLciRate] = useState("9");
   const [assetsLoaded, setAssetsLoaded] = useState(false);
   const [netWorthSnapshots, setNetWorthSnapshots] = useState<NetWorthSnapshot[]>([]);
   const [netWorthSnapshotsLoaded, setNetWorthSnapshotsLoaded] = useState(false);
@@ -282,6 +286,24 @@ function Dashboard() {
     const invested = initial + monthly * months;
     return { points, months, invested, balance, earnings: balance - invested, monthlyRate };
   }, [simulationInitial, simulationMonthly, simulationAnnualRate, simulationMonths]);
+  const investmentComparison = useMemo(() => {
+    const initial = Math.max(0, Number(simulationInitial) || 0);
+    const monthly = Math.max(0, Number(simulationMonthly) || 0);
+    const months = Math.min(360, Math.max(1, Math.floor(Number(simulationMonths) || 1)));
+    const scenarios = [
+      { name: "CDB", rate: Math.max(0, Number(compareCdbRate) || 0) },
+      { name: "Tesouro Selic", rate: Math.max(0, Number(compareTreasuryRate) || 0) },
+      { name: "Poupança", rate: Math.max(0, Number(compareSavingsRate) || 0) },
+      { name: "LCI / LCA", rate: Math.max(0, Number(compareLciRate) || 0) },
+    ];
+    const invested = initial + monthly * months;
+    return scenarios.map(scenario => {
+      const monthlyRate = Math.pow(1 + scenario.rate / 100, 1 / 12) - 1;
+      let balance = initial;
+      for (let month = 1; month <= months; month += 1) balance = balance * (1 + monthlyRate) + monthly;
+      return { ...scenario, balance, earnings: balance - invested, invested };
+    }).sort((a, b) => b.balance - a.balance);
+  }, [simulationInitial, simulationMonthly, simulationMonths, compareCdbRate, compareTreasuryRate, compareSavingsRate, compareLciRate]);
   const monthItems = items.filter(x => x.date.slice(0, 7) === currentMonth);
   const income = monthItems.filter(x => x.kind === "entrada").reduce((s, x) => s + x.amount, 0);
   const expenses = monthItems.filter(x => x.kind === "saída").reduce((s, x) => s + x.amount, 0);
@@ -771,6 +793,20 @@ function Dashboard() {
               </div>
               <div className="investment-chart investment-simulation-chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={investmentSimulation.points} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="month" tick={{ fontSize: 9 }} interval="preserveStartEnd" tickFormatter={(value) => value === "Hoje" ? value : `Mês ${value}`}/><YAxis tick={{ fontSize: 9 }} tickFormatter={(value) => `R$ ${Number(value).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}`}/><Tooltip labelFormatter={(value) => value === "Hoje" ? "Hoje" : `Após ${value} meses`} formatter={(value, name) => [money(Number(value)), name === "balance" ? "Saldo projetado" : name === "contributed" ? "Total aplicado" : "Rendimento"]}/><Area type="monotone" dataKey="balance" name="Saldo projetado" stroke="#07966d" fill="#bde8d4" fillOpacity={0.55}/><Area type="monotone" dataKey="contributed" name="Total aplicado" stroke="#8a9b90" fill="#dfe9e3" fillOpacity={0.4}/></AreaChart></ResponsiveContainer></div>
               <p className="investment-simulator-note">Simulação ilustrativa: considera taxa anual efetiva convertida em taxa mensal, aportes no fim de cada mês e reinvestimento dos rendimentos. Não inclui impostos, taxas, inflação ou oscilações de mercado. Rentabilidade futura não é garantida.</p>
+            </section>
+            <section className="investment-comparator">
+              <div className="investment-chart-heading"><h4>Comparador de investimentos</h4><p>Compare cenários de CDB, Tesouro Selic, poupança e LCI/LCA usando o mesmo valor, aporte e prazo do simulador acima</p></div>
+              <div className="investment-comparator-rates">
+                <label>CDB — taxa anual (%)<input type="number" min="0" max="1000" step="0.1" value={compareCdbRate} onChange={e=>setCompareCdbRate(e.target.value)}/></label>
+                <label>Tesouro Selic — taxa anual (%)<input type="number" min="0" max="1000" step="0.1" value={compareTreasuryRate} onChange={e=>setCompareTreasuryRate(e.target.value)}/></label>
+                <label>Poupança — taxa anual (%)<input type="number" min="0" max="1000" step="0.1" value={compareSavingsRate} onChange={e=>setCompareSavingsRate(e.target.value)}/></label>
+                <label>LCI / LCA — taxa anual (%)<input type="number" min="0" max="1000" step="0.1" value={compareLciRate} onChange={e=>setCompareLciRate(e.target.value)}/></label>
+              </div>
+              <div className="investment-comparator-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={investmentComparison} margin={{ top: 8, right: 8, left: 4, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name" tick={{ fontSize: 10 }}/><YAxis tick={{ fontSize: 9 }} tickFormatter={value=>`R$ ${Number(value).toLocaleString("pt-BR",{maximumFractionDigits:0})}`}/><Tooltip formatter={value=>money(Number(value))}/><Bar dataKey="balance" name="Saldo projetado" fill="#07966d" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer></div>
+              <div className="investment-comparator-results">
+                {investmentComparison.map((scenario,index)=><div className="investment-comparator-result" key={scenario.name}><div><b>{scenario.name}</b><small>{scenario.rate.toLocaleString("pt-BR",{maximumFractionDigits:2})}% ao ano (hipotético)</small></div><strong>{money(scenario.balance)}</strong><small>Rendimento estimado: {money(scenario.earnings)}</small>{index===0&&<span>Maior saldo nesta simulação</span>}</div>)}
+              </div>
+              <p className="investment-simulator-note">As taxas iniciais são apenas exemplos hipotéticos e podem ser editadas. Não representam taxas atuais nem ofertas de instituições. A comparação é bruta e simplificada: não calcula Imposto de Renda, IOF, taxas, regras de liquidez, garantia, marcação a mercado ou diferenças de tributação entre produtos. A taxa efetiva constante é convertida em taxa mensal e os aportes são considerados no fim de cada mês. Resultado não é recomendação nem garantia de rendimento.</p>
             </section>
             <form className="investment-form" onSubmit={addInvestment}>
               <h4>Cadastrar aplicação</h4>
