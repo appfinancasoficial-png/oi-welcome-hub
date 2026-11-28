@@ -14,6 +14,69 @@ export type Database = {
   }
   public: {
     Tables: {
+      metas_financeiras: {
+        Row: {
+          created_at: string
+          id: string
+          nome: string
+          prazo: string | null
+          updated_at: string
+          user_id: string
+          valor_guardado: number
+          valor_objetivo: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          nome: string
+          prazo?: string | null
+          updated_at?: string
+          user_id: string
+          valor_guardado?: number
+          valor_objetivo: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          nome?: string
+          prazo?: string | null
+          updated_at?: string
+          user_id?: string
+          valor_guardado?: number
+          valor_objetivo?: number
+        }
+        Relationships: []
+      }
+      orcamentos_categoria: {
+        Row: {
+          categoria: string
+          created_at: string
+          id: string
+          limite: number
+          mes: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          categoria: string
+          created_at?: string
+          id?: string
+          limite: number
+          mes: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          categoria?: string
+          created_at?: string
+          id?: string
+          limite?: number
+          mes?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       transacoes: {
         Row: {
           categoria: string | null
@@ -50,12 +113,63 @@ export type Database = {
         }
         Relationships: []
       }
+      transacoes_recorrentes: {
+        Row: {
+          ativo: boolean
+          categoria: string | null
+          created_at: string
+          data_fim: string | null
+          data_inicio: string
+          descricao: string
+          frequencia: string
+          id: string
+          observacao: string | null
+          proxima_execucao: string
+          tipo: string
+          updated_at: string
+          user_id: string
+          valor: number
+        }
+        Insert: {
+          ativo?: boolean
+          categoria?: string | null
+          created_at?: string
+          data_fim?: string | null
+          data_inicio: string
+          descricao: string
+          frequencia: string
+          id?: string
+          observacao?: string | null
+          proxima_execucao: string
+          tipo: string
+          updated_at?: string
+          user_id: string
+          valor: number
+        }
+        Update: {
+          ativo?: boolean
+          categoria?: string | null
+          created_at?: string
+          data_fim?: string | null
+          data_inicio?: string
+          descricao?: string
+          frequencia?: string
+          id?: string
+          observacao?: string | null
+          proxima_execucao?: string
+          tipo?: string
+          updated_at?: string
+          user_id?: string
+          valor?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      processar_transacoes_recorrentes: { Args: never; Returns: number }
     }
     Enums: {
       [_ in never]: never
