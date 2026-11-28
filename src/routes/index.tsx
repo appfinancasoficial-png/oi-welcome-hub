@@ -387,7 +387,15 @@ function Dashboard() {
     let projectedCapital = currentCapital;
     for (let month = 0; month < Math.min(monthsUntilRetirement, 1200); month += 1) projectedCapital = projectedCapital * (1 + monthlyRate) + monthlyContribution;
     const projectedMonthlyIncome = projectedCapital * (annualWithdrawalRate / 100) / 12;
-    return { currentAge, targetAge, monthlyIncome, monthsUntilRetirement, requiredCapital, currentCapital, projectedCapital, projectedMonthlyIncome, gap: Math.max(0, requiredCapital - projectedCapital), reached: requiredCapital > 0 && projectedCapital >= requiredCapital, valid: targetAge > currentAge && monthlyIncome > 0 && annualWithdrawalRate > 0 };
+    const futureCurrentCapital = currentCapital * Math.pow(1 + monthlyRate, monthsUntilRetirement);
+    const remainingTarget = Math.max(0, requiredCapital - futureCurrentCapital);
+    const requiredMonthlyContribution = monthsUntilRetirement > 0
+      ? monthlyRate > 0
+        ? remainingTarget * monthlyRate / (Math.pow(1 + monthlyRate, monthsUntilRetirement) - 1)
+        : remainingTarget / monthsUntilRetirement
+      : remainingTarget > 0 ? null : 0;
+    const currentMonthlyContribution = Math.max(0, Number(incomeProjectionMonthly) || 0);
+    return { currentAge, targetAge, monthlyIncome, monthsUntilRetirement, requiredCapital, currentCapital, projectedCapital, projectedMonthlyIncome, requiredMonthlyContribution, currentMonthlyContribution, contributionDifference: requiredMonthlyContribution === null ? null : Math.max(0, requiredMonthlyContribution - currentMonthlyContribution), reached: requiredCapital > 0 && projectedCapital >= requiredCapital, valid: targetAge > currentAge && monthlyIncome > 0 && annualWithdrawalRate > 0 };
   }, [retirementCurrentAge, retirementTargetAge, retirementMonthlyIncome, financialIndependenceRate, investments, incomeProjectionMonthly, incomeProjectionRate]);
   const financialIndependenceTimeline = useMemo(() => {
     const target = financialIndependencePlan.requiredCapital;
@@ -1047,6 +1055,12 @@ function Dashboard() {
                     <div className="passive-income-progress-track" role="progressbar" aria-label="Progresso da meta de aposentadoria" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100, retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100))}><div style={{width:`${Math.min(100, retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100)}%`}}/></div>
                     <p className="passive-income-progress-label">{retirementPlan.reached ? "Projeção alcança o patrimônio estimado necessário." : `Projeção cobre ${(retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100).toFixed(1).replace(".",",")}% do patrimônio necessário.`}</p>
                     <p className="passive-income-goal-detail">Renda mensal estimada na aposentadoria: <strong>{money(retirementPlan.projectedMonthlyIncome)}</strong>. {retirementPlan.reached ? "Pelas premissas informadas, a meta seria alcançada." : `A diferença estimada seria de ${money(retirementPlan.gap)}.`}</p>
+                    <div className="retirement-contribution-result">
+                      <div><small>Aporte mensal necessário para atingir a meta</small><strong>{retirementPlan.requiredMonthlyContribution === null ? "Prazo insuficiente" : money(retirementPlan.requiredMonthlyContribution)}</strong></div>
+                      <div><small>Seu aporte mensal atual na simulação</small><strong>{money(retirementPlan.currentMonthlyContribution)}</strong></div>
+                      <p>{retirementPlan.requiredMonthlyContribution === null ? "Não há tempo disponível para novos aportes. Será necessário rever a idade de aposentadoria, a renda desejada ou o patrimônio inicial." : retirementPlan.contributionDifference > 0 ? `Para alcançar a meta, o aporte mensal precisaria aumentar em aproximadamente ${money(retirementPlan.contributionDifference)}.` : "O aporte mensal informado já é suficiente para alcançar o patrimônio estimado, considerando as premissas da simulação."}</p>
+                      <button type="button" className="retirement-use-contribution" onClick={()=>setIncomeProjectionMonthly(String(Math.ceil(retirementPlan.requiredMonthlyContribution * 100) / 100))} disabled={retirementPlan.requiredMonthlyContribution === null}>Usar aporte necessário na calculadora</button>
+                    </div>
                   </> : <p className="passive-income-goal-detail">Informe uma idade de aposentadoria maior que a idade atual, uma renda mensal positiva e uma taxa anual de retirada maior que zero.</p>}
                   <p className="financial-independence-timeline-note">A projeção usa o patrimônio atual, os aportes mensais e o rendimento anual da calculadora acima. O valor é nominal e não considera inflação, impostos, taxas, benefícios do INSS, outras rendas ou mudanças na rentabilidade. Não é uma garantia de aposentadoria.</p>
                 </div>
