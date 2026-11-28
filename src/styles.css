@@ -549,3 +549,12 @@
 .retirement-planner-stats small{color:#718177;font-size:10px}
 .retirement-planner-stats b{color:#087b59;font-size:14px;overflow-wrap:anywhere}
 @media(max-width:650px){.retirement-planner-fields,.retirement-planner-stats{grid-template-columns:1fr}}
+
+.retirement-contribution-result{display:grid;gap:9px;padding:12px;border:1px solid #cfe5d8;border-radius:10px;background:#fff}
+.retirement-contribution-result>div{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.retirement-contribution-result small{color:#718177;font-size:11px}
+.retirement-contribution-result strong{color:#087b59;font-size:15px;text-align:right}
+.retirement-contribution-result p{margin:0;color:#52645a;font-size:12px;line-height:1.5}
+.retirement-use-contribution{justify-self:start;padding:9px 12px;border:0;border-radius:8px;background:#087b59;color:#fff;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.retirement-use-contribution:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:480px){.retirement-contribution-result>div{align-items:flex-start;flex-direction:column;gap:4px}.retirement-contribution-result strong{text-align:left}}
