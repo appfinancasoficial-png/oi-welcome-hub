@@ -1099,6 +1099,30 @@ function Dashboard() {
                     <label>Inflação anual estimada (%)<input type="number" min="0" max="30" step="0.1" value={retirementInflationRate} onChange={e=>setRetirementInflationRate(e.target.value)} placeholder="Ex.: 4"/></label>
                   </div>
                   {retirementPlan.valid ? <>
+                    <div className="retirement-report-actions"><button type="button" className="secondary-button" onClick={()=>window.print()}><Printer size={16}/> Exportar relatório de aposentadoria em PDF</button><small>Na janela de impressão, escolha “Salvar como PDF”.</small></div>
+                    <section className="retirement-print-report" aria-hidden="true">
+                      <header><h1>Conta Clara</h1><h2>Relatório de planejamento de aposentadoria</h2><p>Gerado em {new Date().toLocaleDateString("pt-BR")}</p></header>
+                      <h3>Premissas do planejamento</h3>
+                      <table><tbody>
+                        <tr><th>Idade atual</th><td>{retirementPlan.currentAge} anos</td><th>Idade desejada</th><td>{retirementPlan.targetAge} anos</td></tr>
+                        <tr><th>Renda mensal desejada (hoje)</th><td>{money(retirementPlan.monthlyIncome)}</td><th>Benefício mensal informado do INSS</th><td>{money(retirementPlan.inssBenefit)}</td></tr>
+                        <tr><th>Aporte mensal</th><td>{money(retirementPlan.currentMonthlyContribution)}</td><th>Patrimônio atual investido</th><td>{money(retirementPlan.currentCapital)}</td></tr>
+                        <tr><th>Rentabilidade anual base</th><td>{Number(incomeProjectionRate||0).toLocaleString("pt-BR")}%</td><th>Inflação anual estimada</th><td>{retirementPlan.annualInflationRate.toLocaleString("pt-BR")}%</td></tr>
+                        <tr><th>Taxa anual de retirada</th><td>{Number(financialIndependenceRate||0).toLocaleString("pt-BR")}%</td><th>Prazo</th><td>{Math.floor(retirementPlan.monthsUntilRetirement/12)} anos e {retirementPlan.monthsUntilRetirement%12} meses</td></tr>
+                      </tbody></table>
+                      <h3>Resumo da projeção realista</h3>
+                      <table><tbody>
+                        <tr><th>Patrimônio necessário na aposentadoria</th><td>{money(retirementPlan.requiredCapital)}</td><th>Patrimônio projetado</th><td>{money(retirementPlan.projectedCapital)}</td></tr>
+                        <tr><th>Patrimônio projetado em dinheiro de hoje</th><td>{money(retirementPlan.projectedCapitalToday)}</td><th>Renda mensal projetada</th><td>{money(retirementPlan.projectedMonthlyIncome)}</td></tr>
+                        <tr><th>Renda projetada em dinheiro de hoje</th><td>{money(retirementPlan.projectedMonthlyIncomeToday)}</td><th>Complemento desejado corrigido</th><td>{money(retirementPlan.futureMonthlyIncomeGap)}</td></tr>
+                        <tr><th>Aporte mensal necessário estimado</th><td>{retirementPlan.requiredMonthlyContribution===null?"Não calculado":money(retirementPlan.requiredMonthlyContribution)}</td><th>Primeira idade estimada para atingir a meta</th><td>{retirementPlan.earliestRetirementAge===null?"Não alcançada em 100 anos":retirementPlan.earliestRetirementAge+" anos"}</td></tr>
+                      </tbody></table>
+                      <h3>Comparação dos cenários</h3>
+                      <table><thead><tr><th>Cenário</th><th>Rentabilidade</th><th>Inflação</th><th>Patrimônio nominal</th><th>Em dinheiro de hoje</th><th>Renda mensal</th><th>Meta</th></tr></thead><tbody>{retirementPlan.retirementScenarios.map(s=><tr key={s.key}><td>{s.label}</td><td>{s.annualReturn.toLocaleString("pt-BR")}%</td><td>{s.annualInflation.toLocaleString("pt-BR")}%</td><td>{money(s.balance)}</td><td>{money(s.todayValue)}</td><td>{money(s.monthlyIncome)}</td><td>{s.reached?"Alcançada":"Faltam "+money(s.gap)}</td></tr>)}</tbody></table>
+                      <h3>Evolução anual projetada</h3>
+                      <table><thead><tr><th>Idade</th><th>Patrimônio nominal</th><th>Em dinheiro de hoje</th><th>Meta corrigida pela inflação</th></tr></thead><tbody>{retirementPlan.retirementEvolution.map((point,index)=><tr key={point.age+"-"+index}><td>{point.age.toLocaleString("pt-BR",{maximumFractionDigits:1})}</td><td>{money(point.nominal)}</td><td>{money(point.todayValue)}</td><td>{money(point.inflationAdjustedGoal)}</td></tr>)}</tbody></table>
+                      <footer><p>Este relatório apresenta simulações matemáticas baseadas nos dados e nas taxas informadas. Os cenários são hipotéticos e não representam previsões ou garantias de rentabilidade.</p><p>As projeções não consideram impostos, taxas, volatilidade, mudanças nas contribuições ou alterações futuras de inflação e rentabilidade. O benefício do INSS é informado manualmente e não é consultado automaticamente.</p><p>Valores arredondados para apresentação. Aportes considerados ao fim de cada mês, com reinvestimento dos rendimentos.</p></footer>
+                    </section>
                     <div className="retirement-planner-stats">
                       <div><small>Tempo até a aposentadoria</small><b>{Math.floor(retirementPlan.monthsUntilRetirement / 12)} anos</b></div>
                       <div><small>Patrimônio necessário</small><b>{money(retirementPlan.requiredCapital)}</b></div>
