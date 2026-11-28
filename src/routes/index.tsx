@@ -400,7 +400,14 @@ function Dashboard() {
     const annualReturn = Math.max(0, Number(incomeProjectionRate) || 0);
     const monthlyRate = Math.pow(1 + annualReturn / 100, 1 / 12) - 1;
     let projectedCapital = currentCapital;
-    for (let month = 0; month < Math.min(monthsUntilRetirement, 1200); month += 1) projectedCapital = projectedCapital * (1 + monthlyRate) + monthlyContribution;
+    const retirementEvolution: { age: number; nominal: number; todayValue: number; inflationAdjustedGoal: number }[] = [{ age: currentAge, nominal: currentCapital, todayValue: currentCapital, inflationAdjustedGoal: requiredCapitalToday }];
+    for (let month = 1; month <= Math.min(monthsUntilRetirement, 1200); month += 1) {
+      projectedCapital = projectedCapital * (1 + monthlyRate) + monthlyContribution;
+      if (month % 12 === 0 || month === monthsUntilRetirement) {
+        const factor = Math.pow(1 + annualInflationRate / 100, month / 12);
+        retirementEvolution.push({ age: currentAge + month / 12, nominal: projectedCapital, todayValue: projectedCapital / factor, inflationAdjustedGoal: requiredCapitalToday * factor });
+      }
+    }
     const projectedMonthlyIncome = projectedCapital * (annualWithdrawalRate / 100) / 12;
     const projectedCapitalToday = projectedCapital / inflationFactor;
     const projectedMonthlyIncomeToday = projectedMonthlyIncome / inflationFactor;
@@ -425,7 +432,7 @@ function Dashboard() {
       }
     }
     const earliestRetirementAge = earliestRetirementMonths === null ? null : currentAge + Math.ceil(earliestRetirementMonths / 12);
-    return { currentAge, targetAge, monthlyIncome, inssBenefit, monthlyIncomeGap, annualInflationRate, inflationFactor, futureMonthlyIncomeGap, monthsUntilRetirement, requiredCapitalToday, requiredCapital, currentCapital, projectedCapital, projectedCapitalToday, projectedMonthlyIncome, projectedMonthlyIncomeToday, requiredMonthlyContribution, currentMonthlyContribution, contributionDifference: requiredMonthlyContribution === null ? null : Math.max(0, requiredMonthlyContribution - currentMonthlyContribution), gap: Math.max(0, requiredCapital - projectedCapital), earliestRetirementMonths, earliestRetirementCapital, earliestRetirementAge, reached: projectedCapital >= requiredCapital, valid: targetAge > currentAge && monthlyIncome > 0 && annualWithdrawalRate > 0 };
+    return { currentAge, targetAge, monthlyIncome, inssBenefit, monthlyIncomeGap, annualInflationRate, inflationFactor, futureMonthlyIncomeGap, monthsUntilRetirement, requiredCapitalToday, requiredCapital, currentCapital, projectedCapital, projectedCapitalToday, projectedMonthlyIncome, projectedMonthlyIncomeToday, retirementEvolution, requiredMonthlyContribution, currentMonthlyContribution, contributionDifference: requiredMonthlyContribution === null ? null : Math.max(0, requiredMonthlyContribution - currentMonthlyContribution), gap: Math.max(0, requiredCapital - projectedCapital), earliestRetirementMonths, earliestRetirementCapital, earliestRetirementAge, reached: projectedCapital >= requiredCapital, valid: targetAge > currentAge && monthlyIncome > 0 && annualWithdrawalRate > 0 };
   }, [retirementCurrentAge, retirementTargetAge, retirementMonthlyIncome, retirementInssBenefit, retirementInflationRate, financialIndependenceRate, investments, incomeProjectionMonthly, incomeProjectionRate]);
   const financialIndependenceTimeline = useMemo(() => {
     const target = financialIndependencePlan.requiredCapital;
@@ -1085,6 +1092,11 @@ function Dashboard() {
                       <div><small>Patrimônio projetado na idade escolhida</small><b>{money(retirementPlan.projectedCapital)}</b></div>
                       <div><small>Patrimônio projetado em dinheiro de hoje</small><b>{money(retirementPlan.projectedCapitalToday)}</b></div>
                       <div><small>Renda desejada corrigida pela inflação</small><b>{money(retirementPlan.futureMonthlyIncomeGap)} + INSS</b></div>
+                    </div>
+                    <div className="retirement-evolution-chart">
+                      <div className="investment-chart-heading"><h6>Evolução do patrimônio até a aposentadoria</h6><p>Compare os valores nominais com o poder de compra em dinheiro de hoje e veja como a inflação eleva a meta ao longo do tempo.</p></div>
+                      <div className="investment-chart"><ResponsiveContainer width="100%" height={260}><AreaChart data={retirementPlan.retirementEvolution} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="age" tickFormatter={value=>`${value} anos`} /><YAxis tickFormatter={value=>money(value)} width={92} /><Tooltip formatter={(value)=>money(Number(value))} labelFormatter={value=>`Idade: ${value} anos`} /><Area type="monotone" dataKey="nominal" name="Patrimônio nominal" stroke="#16845b" fill="#16845b" fillOpacity={0.16} /><Area type="monotone" dataKey="todayValue" name="Patrimônio em dinheiro de hoje" stroke="#3976c6" fill="#3976c6" fillOpacity={0.10} /><Area type="monotone" dataKey="inflationAdjustedGoal" name="Meta corrigida pela inflação" stroke="#d18a28" fill="#d18a28" fillOpacity={0.06} /></AreaChart></ResponsiveContainer></div>
+                      <div className="retirement-chart-legend"><span><i className="nominal"/>Patrimônio nominal</span><span><i className="today"/>Em dinheiro de hoje</span><span><i className="goal"/>Meta com inflação</span></div>
                     </div>
                     <div className="passive-income-progress-track" role="progressbar" aria-label="Progresso da meta de aposentadoria" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100, retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100))}><div style={{width:`${Math.min(100, retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100)}%`}}/></div>
                     <p className="passive-income-progress-label">{retirementPlan.reached ? "Projeção alcança o patrimônio estimado necessário." : `Projeção cobre ${(retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100).toFixed(1).replace(".",",")}% do patrimônio necessário.`}</p>
