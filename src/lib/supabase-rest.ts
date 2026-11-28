@@ -188,6 +188,33 @@ export async function removeRecurringTransaction(id: string) {
 export async function processRecurringTransactions(): Promise<number> {
   return await authorizedFetch("rpc/processar_transacoes_recorrentes", { method: "POST", body: "{}" }) as number;
 }
+export type DatabaseCategoryBudget = {
+  id: string;
+  user_id: string;
+  categoria: string;
+  mes: string;
+  limite: number | string;
+};
+
+export async function getCategoryBudgets(month: string): Promise<DatabaseCategoryBudget[]> {
+  const firstDay = encodeURIComponent(month + "-01");
+  return await authorizedFetch(`orcamentos_categoria?select=id,user_id,categoria,mes,limite&mes=eq.${firstDay}&order=categoria.asc`) as DatabaseCategoryBudget[];
+}
+
+export async function upsertCategoryBudget(input: { categoria: string; mes: string; limite: number }, userId: string): Promise<DatabaseCategoryBudget> {
+  const rows = await authorizedFetch("orcamentos_categoria?on_conflict=user_id,categoria,mes", {
+    method: "POST",
+    headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+    body: JSON.stringify({ ...input, user_id: userId }),
+  }) as DatabaseCategoryBudget[];
+  if (!rows?.[0]) throw new Error("O orçamento por categoria não foi retornado pelo Supabase.");
+  return rows[0];
+}
+
+export async function removeCategoryBudget(id: string) {
+  await authorizedFetch(`orcamentos_categoria?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
 export type DatabaseGoal = {
   id: string;
   user_id: string;
