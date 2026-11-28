@@ -411,6 +411,19 @@ function Dashboard() {
     const projectedMonthlyIncome = projectedCapital * (annualWithdrawalRate / 100) / 12;
     const projectedCapitalToday = projectedCapital / inflationFactor;
     const projectedMonthlyIncomeToday = projectedMonthlyIncome / inflationFactor;
+    const retirementScenarios = [
+      { key: "pessimista", label: "Pessimista", annualReturn: Math.max(0, annualReturn - 2), annualInflation: annualInflationRate + 2 },
+      { key: "realista", label: "Realista", annualReturn, annualInflation: annualInflationRate },
+      { key: "otimista", label: "Otimista", annualReturn: annualReturn + 2, annualInflation: Math.max(0, annualInflationRate - 1) },
+    ].map(scenario => {
+      const scenarioMonthlyRate = Math.pow(1 + scenario.annualReturn / 100, 1 / 12) - 1;
+      let balance = currentCapital;
+      for (let month = 0; month < Math.min(monthsUntilRetirement, 1200); month += 1) balance = balance * (1 + scenarioMonthlyRate) + monthlyContribution;
+      const scenarioInflationFactor = Math.pow(1 + scenario.annualInflation / 100, monthsUntilRetirement / 12);
+      const scenarioRequiredCapital = requiredCapitalToday * scenarioInflationFactor;
+      const scenarioMonthlyIncome = balance * (annualWithdrawalRate / 100) / 12;
+      return { ...scenario, balance, todayValue: balance / scenarioInflationFactor, requiredCapital: scenarioRequiredCapital, monthlyIncome: scenarioMonthlyIncome, monthlyIncomeToday: scenarioMonthlyIncome / scenarioInflationFactor, reached: balance >= scenarioRequiredCapital, gap: Math.max(0, scenarioRequiredCapital - balance) };
+    });
     const futureCurrentCapital = currentCapital * Math.pow(1 + monthlyRate, monthsUntilRetirement);
     const remainingTarget = Math.max(0, requiredCapital - futureCurrentCapital);
     const requiredMonthlyContribution = monthsUntilRetirement > 0
@@ -432,7 +445,7 @@ function Dashboard() {
       }
     }
     const earliestRetirementAge = earliestRetirementMonths === null ? null : currentAge + Math.ceil(earliestRetirementMonths / 12);
-    return { currentAge, targetAge, monthlyIncome, inssBenefit, monthlyIncomeGap, annualInflationRate, inflationFactor, futureMonthlyIncomeGap, monthsUntilRetirement, requiredCapitalToday, requiredCapital, currentCapital, projectedCapital, projectedCapitalToday, projectedMonthlyIncome, projectedMonthlyIncomeToday, retirementEvolution, requiredMonthlyContribution, currentMonthlyContribution, contributionDifference: requiredMonthlyContribution === null ? null : Math.max(0, requiredMonthlyContribution - currentMonthlyContribution), gap: Math.max(0, requiredCapital - projectedCapital), earliestRetirementMonths, earliestRetirementCapital, earliestRetirementAge, reached: projectedCapital >= requiredCapital, valid: targetAge > currentAge && monthlyIncome > 0 && annualWithdrawalRate > 0 };
+    return { currentAge, targetAge, monthlyIncome, inssBenefit, monthlyIncomeGap, annualInflationRate, inflationFactor, futureMonthlyIncomeGap, monthsUntilRetirement, requiredCapitalToday, requiredCapital, currentCapital, projectedCapital, projectedCapitalToday, projectedMonthlyIncome, projectedMonthlyIncomeToday, retirementEvolution, retirementScenarios, requiredMonthlyContribution, currentMonthlyContribution, contributionDifference: requiredMonthlyContribution === null ? null : Math.max(0, requiredMonthlyContribution - currentMonthlyContribution), gap: Math.max(0, requiredCapital - projectedCapital), earliestRetirementMonths, earliestRetirementCapital, earliestRetirementAge, reached: projectedCapital >= requiredCapital, valid: targetAge > currentAge && monthlyIncome > 0 && annualWithdrawalRate > 0 };
   }, [retirementCurrentAge, retirementTargetAge, retirementMonthlyIncome, retirementInssBenefit, retirementInflationRate, financialIndependenceRate, investments, incomeProjectionMonthly, incomeProjectionRate]);
   const financialIndependenceTimeline = useMemo(() => {
     const target = financialIndependencePlan.requiredCapital;
@@ -1092,6 +1105,11 @@ function Dashboard() {
                       <div><small>Patrimônio projetado na idade escolhida</small><b>{money(retirementPlan.projectedCapital)}</b></div>
                       <div><small>Patrimônio projetado em dinheiro de hoje</small><b>{money(retirementPlan.projectedCapitalToday)}</b></div>
                       <div><small>Renda desejada corrigida pela inflação</small><b>{money(retirementPlan.futureMonthlyIncomeGap)} + INSS</b></div>
+                    </div>
+                    <div className="retirement-scenarios">
+                      <div className="investment-chart-heading"><h6>Compare cenários de aposentadoria</h6><p>Veja como diferentes combinações hipotéticas de rentabilidade e inflação podem afetar seu patrimônio e sua renda futura.</p></div>
+                      <div className="retirement-scenario-grid">{retirementPlan.retirementScenarios.map(scenario=><div className={`retirement-scenario-card ${scenario.key}`} key={scenario.key}><span>{scenario.label}</span><small>Rentabilidade {scenario.annualReturn.toLocaleString("pt-BR")}% a.a. · Inflação {scenario.annualInflation.toLocaleString("pt-BR")}% a.a.</small><strong>{money(scenario.balance)}</strong><small>Patrimônio nominal</small><b>{money(scenario.todayValue)}</b><small>Em dinheiro de hoje</small><p>Renda mensal estimada: <strong>{money(scenario.monthlyIncome)}</strong></p><small>Equivalente hoje: {money(scenario.monthlyIncomeToday)}</small><p className={scenario.reached ? "scenario-reached" : "scenario-gap"}>{scenario.reached ? "Meta alcançada na simulação" : `Faltariam ${money(scenario.gap)} para a meta`}</p></div>)}</div>
+                      <p className="financial-independence-timeline-note">Cenários ilustrativos, não previsões: pessimista usa rentabilidade 2 pontos percentuais menor e inflação 2 pontos maior; otimista usa rentabilidade 2 pontos maior e inflação 1 ponto menor, respeitando o piso de zero. O cenário realista usa as taxas informadas no planejamento.</p>
                     </div>
                     <div className="retirement-evolution-chart">
                       <div className="investment-chart-heading"><h6>Evolução do patrimônio até a aposentadoria</h6><p>Compare os valores nominais com o poder de compra em dinheiro de hoje e veja como a inflação eleva a meta ao longo do tempo.</p></div>
