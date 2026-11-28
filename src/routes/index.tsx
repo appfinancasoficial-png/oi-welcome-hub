@@ -257,6 +257,10 @@ function Dashboard() {
     } catch {
       setFinancialIndependenceExpense("3000");
       setFinancialIndependenceRate("4");
+      setRetirementCurrentAge("30");
+      setRetirementTargetAge("60");
+      setRetirementMonthlyIncome("3000");
+      setRetirementInssBenefit("0");
     }
     setFinancialIndependenceLoaded(true);
   }, [session?.user.id]);
@@ -1067,7 +1071,7 @@ function Dashboard() {
                       <button type="button" className="retirement-use-contribution" onClick={()=>setIncomeProjectionMonthly(String(Math.ceil((retirementPlan.requiredMonthlyContribution ?? 0) * 100) / 100))} disabled={retirementPlan.requiredMonthlyContribution === null}>Usar aporte necessário na calculadora</button>
                     </div>
                   </> : <p className="passive-income-goal-detail">Informe uma idade de aposentadoria maior que a idade atual, uma renda mensal positiva e uma taxa anual de retirada maior que zero.</p>}
-                  <p className="financial-independence-timeline-note">A projeção usa o patrimônio atual, os aportes mensais e o rendimento anual da calculadora acima. O valor é nominal e não considera inflação, impostos, taxas, benefícios do INSS, outras rendas ou mudanças na rentabilidade. Não é uma garantia de aposentadoria.</p>
+                  <p className="financial-independence-timeline-note">A projeção usa o patrimônio atual, os aportes mensais e o rendimento anual da calculadora acima. O benefício do INSS é informado manualmente e não é consultado ou validado junto ao governo. A projeção é nominal e não considera inflação, impostos, taxas, outras rendas, regras futuras ou mudanças na rentabilidade. Não é uma garantia de aposentadoria.</p>
                 </div>
                 <p className="investment-simulator-note">Cálculo simplificado: despesas mensais × 12 ÷ taxa anual de retirada. A taxa de 4% é apenas uma referência ilustrativa, não uma regra segura ou garantia. O modelo não considera impostos, custos, inflação, longevidade, volatilidade, variação dos gastos ou mudanças na carteira. Ajuste as despesas para o padrão de vida que deseja financiar.</p>
               </div>
