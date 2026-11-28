@@ -377,3 +377,20 @@
 .asset-card-name small{color:#87958d;font-size:9px}
 .asset-storage-note{margin:0;color:#87958d;font-size:9px;line-height:1.5}
 @media(max-width:650px){.net-worth-summary{grid-template-columns:1fr}.net-worth-summary b{font-size:15px}.asset-form-grid{grid-template-columns:1fr}.asset-card{grid-template-columns:1fr 30px}.asset-card label{grid-column:1/-1;grid-row:2}.asset-card button{grid-column:2;grid-row:1}}
+/* Historico mensal do patrimonio */
+.net-worth-history{padding:15px;border:1px solid #e6eee9;border-radius:11px;background:#fff}
+.net-worth-history-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.net-worth-history-heading h4{margin:0;color:#293d32;font-size:12px}
+.net-worth-history-heading p{margin:5px 0 0;color:#87958d;font-size:9px}
+.net-worth-history-heading>span{font-size:10px;font-weight:700;text-align:right}
+.net-worth-up{color:#07875f}.net-worth-down{color:#c34b4b}
+.net-worth-chart{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;min-height:190px;align-items:end}
+.net-worth-chart-column{display:grid;grid-template-rows:auto 130px auto;gap:7px;min-width:0;text-align:center}
+.net-worth-chart-value{overflow:hidden;color:#68786e;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.net-worth-chart-track{display:flex;align-items:flex-end;justify-content:center;height:130px;border-bottom:1px solid #dfe9e3;background:linear-gradient(to top,transparent 49.5%,#edf2ee 50%,transparent 50.5%)}
+.net-worth-chart-bar{width:min(34px,70%);min-height:4px;border-radius:6px 6px 0 0;background:#16a078}
+.net-worth-chart-bar.negative{background:#d66b6b;border-radius:6px 6px 0 0}
+.net-worth-chart-empty{width:8px;height:4px;border-radius:4px;background:#dfe9e3}
+.net-worth-chart-column>small{color:#87958d;font-size:9px;text-transform:capitalize}
+.net-worth-history-note{margin:12px 0 0;color:#87958d;font-size:9px;line-height:1.5}
+@media(max-width:650px){.net-worth-history-heading{display:grid}.net-worth-history-heading>span{text-align:left}.net-worth-chart{gap:4px}.net-worth-chart-column{grid-template-rows:auto 105px auto;gap:5px}.net-worth-chart-track{height:105px}.net-worth-chart-value{font-size:8px}.net-worth-chart-column>small{font-size:8px}}
