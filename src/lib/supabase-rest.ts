@@ -165,6 +165,49 @@ export async function removeTransaction(id: string) {
   await authorizedFetch(`transacoes?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
+export type DatabaseGoal = {
+  id: string;
+  user_id: string;
+  nome: string;
+  valor_objetivo: number | string;
+  valor_guardado: number | string;
+  prazo: string | null;
+};
+
+export async function getGoals(): Promise<DatabaseGoal[]> {
+  return await authorizedFetch("metas_financeiras?select=id,user_id,nome,valor_objetivo,valor_guardado,prazo&order=created_at.asc") as DatabaseGoal[];
+}
+
+export async function insertGoals(input: Array<{ nome: string; valor_objetivo: number; valor_guardado: number; prazo: string | null }>, userId: string) {
+  if (input.length === 0) return [];
+  return await authorizedFetch("metas_financeiras", {
+    method: "POST",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify(input.map(goal => ({ ...goal, user_id: userId }))),
+  }) as DatabaseGoal[];
+}
+
+export async function insertGoal(input: { nome: string; valor_objetivo: number; valor_guardado: number; prazo: string | null }, userId: string): Promise<DatabaseGoal> {
+  const rows = await authorizedFetch("metas_financeiras", {
+    method: "POST",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify({ ...input, user_id: userId }),
+  }) as DatabaseGoal[];
+  if (!rows?.[0]) throw new Error("A meta não foi retornada pelo Supabase.");
+  return rows[0];
+}
+
+export async function updateGoal(id: string, valorGuardado: number) {
+  await authorizedFetch(`metas_financeiras?id=eq.${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ valor_guardado: valorGuardado }),
+  });
+}
+
+export async function removeGoal(id: string) {
+  await authorizedFetch(`metas_financeiras?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
 export async function updateAccount(data: { data?: Record<string, unknown>; password?: string }) {
   let session = readSession();
   if (!session) throw new Error("Sua sessão expirou. Entre novamente.");
