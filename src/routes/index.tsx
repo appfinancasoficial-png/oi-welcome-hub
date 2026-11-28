@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { AuthScreen } from "@/components/AuthScreen";
-import { getTransactions, insertTransaction, removeTransaction, restoreSession, signOut, updateAccount, updateTransaction, getGoals, insertGoals, insertGoal, updateGoal, removeGoal, getRecurringTransactions, insertRecurringTransaction, updateRecurringTransaction, removeRecurringTransaction, processRecurringTransactions, getCategoryBudgets, upsertCategoryBudget, removeCategoryBudget, getUserFinancialData, saveUserFinancialData, type AuthSession, type DatabaseTransaction, type DatabaseGoal, type DatabaseRecurringTransaction, type DatabaseCategoryBudget } from "@/lib/supabase-rest";
+import { getTransactions, insertTransaction, removeTransaction, restoreSession, signOut, updateAccount, updateTransaction, getGoals, insertGoals, insertGoal, updateGoal, removeGoal, getRecurringTransactions, insertRecurringTransaction, updateRecurringTransaction, removeRecurringTransaction, processRecurringTransactions, getCategoryBudgets, upsertCategoryBudget, removeCategoryBudget, getUserFinancialData, saveUserFinancialData, getSubscription, type AuthSession, type DatabaseTransaction, type DatabaseGoal, type DatabaseRecurringTransaction, type DatabaseCategoryBudget } from "@/lib/supabase-rest";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowDownLeft, ArrowUpRight, ArrowRight, Bell, CalendarDays, ChartNoAxesCombined, Check, ChevronDown, CreditCard, Filter, Home, LogOut, Menu, Moon, Pencil, Plus, Printer, Search, Settings, ShieldCheck, Sparkles, Sun, Target, Trash2, TrendingUp, Wallet, X } from "lucide-react";
 
@@ -34,14 +34,14 @@ function MarketingLanding({ onEnter }: { onEnter: () => void }) {
  return <main className="marketing-page">
   <header className="marketing-nav"><a className="marketing-brand" href="#inicio"><span className="marketing-brand-icon"><Wallet size={22}/></span><span>conta<span>clara</span><small>FINANÇAS COM CLAREZA</small></span></a><nav><a href="#beneficios">Benefícios</a><a href="#recursos">Recursos</a><a href="#passos">Como funciona</a></nav><button className="marketing-login" onClick={onEnter}>Entrar no app <ArrowRight size={16}/></button></header>
   <section className="marketing-purpose" aria-label="Mensagem de boas-vindas"><div className="purpose-glow purpose-glow-one"/><div className="purpose-glow purpose-glow-two"/><div className="purpose-icon"><Sparkles size={22}/></div><div className="purpose-copy"><span>UM NOVO COMEÇO, NO SEU RITMO</span><h2>Você merece ter <em>paz com o seu dinheiro.</em></h2><p>O motivo do Conta Clara é ajudar você a transformar pequenas escolhas em grandes conquistas: mais organização hoje, mais tranquilidade amanhã.</p></div><div className="purpose-signature"><span>✦</span><b>Um passo de cada vez.</b></div></section>
-  <section className="marketing-hero" id="inicio"><div className="marketing-copy"><div className="marketing-pill"><Sparkles size={14}/> SUA VIDA FINANCEIRA, MAIS LEVE</div><h1>Seu dinheiro merece<br/><span>um plano claro.</span></h1><p>Organize suas finanças, acompanhe suas metas e enxergue novas possibilidades para o seu futuro. Tudo em um só lugar.</p><div className="marketing-actions"><button className="marketing-cta" onClick={onEnter}>Começar teste grátis de 7 dias <ArrowRight size={18}/></button><button className="marketing-secondary" onClick={onEnter}>Já tenho uma conta</button></div><div className="marketing-trust"><span><Check size={15}/> Fácil de usar</span><span><Check size={15}/> Visão completa</span><span><Check size={15}/> Acesso online</span></div></div>
+  <section className="marketing-hero" id="inicio"><div className="marketing-copy"><div className="marketing-pill"><Sparkles size={14}/> SUA VIDA FINANCEIRA, MAIS LEVE</div><h1>Seu dinheiro merece<br/><span>um plano claro.</span></h1><p>Organize suas finanças, acompanhe suas metas e enxergue novas possibilidades para o seu futuro. Tudo em um só lugar.</p><div className="marketing-actions"><button className="marketing-cta" onClick={onEnter}>Assinar Premium por R$ 29,90/mês <ArrowRight size={18}/></button><button className="marketing-secondary" onClick={onEnter}>Já tenho uma conta</button></div><div className="marketing-trust"><span><Check size={15}/> Fácil de usar</span><span><Check size={15}/> Visão completa</span><span><Check size={15}/> Acesso online</span></div></div>
    <div className="marketing-visual"><div className="marketing-orbit"/><div className="mock-card"><div className="mock-head"><b><i/> Conta Clara</b><span>CC</span></div><small>VISÃO GERAL</small><h3>Seu dinheiro em foco</h3><div className="mock-balance"><small>Saldo disponível</small><strong>R$ 8.450,00</strong><span>↗ 12,8% neste mês</span></div><div className="mock-stats"><div><small>Receitas</small><b>R$ 5.800</b></div><div><small>Despesas</small><b>R$ 2.350</b></div></div><b className="mock-title">Seu progresso</b><div className="mock-bars">{[35,50,43,65,58,82,74].map((n,i)=><i key={i} style={{height:n+"%"}}/>)}</div><div className="mock-months">JUN　 JUL　 AGO　 SET　 OUT　 NOV　 DEZ</div></div><div className="marketing-float float-top"><TrendingUp size={18}/><span><small>Seu planejamento</small><b>Em evolução</b></span></div><div className="marketing-float float-bottom"><Target size={18}/><span><small>Meta financeira</small><b>Você está no caminho!</b></span><strong>78%</strong></div></div>
    <a className="marketing-scroll" href="#beneficios">DESCUBRA COMO FUNCIONA ↓</a>
   </section>
   <section className="marketing-section" id="beneficios"><div className="marketing-heading"><span>MAIS CLAREZA, MENOS COMPLICAÇÃO</span><h2>Assuma o controle.<br/><em>Sem complicar sua rotina.</em></h2><p>Uma visão organizada para entender seu dinheiro hoje e planejar o que vem depois.</p></div><div className="marketing-features">{features.map((f,i)=><article className="marketing-feature" key={f.title} style={{animationDelay:(i*100)+"ms"}}><div><f.icon size={22}/></div><h3>{f.title}</h3><p>{f.text}</p><small>0{i+1}</small></article>)}</div></section>
   <section className="marketing-resources" id="recursos"><div><span>SEU CENTRO DE COMANDO FINANCEIRO</span><h2>Do dia a dia aos<br/><em>grandes planos.</em></h2><p>Conecte suas escolhas de hoje aos objetivos que importam para você.</p><button className="marketing-cta" onClick={onEnter}>Quero conhecer o app <ArrowRight size={17}/></button></div><div className="marketing-module-list">{modules.map((m,i)=><div key={m}><small>0{i+1}</small><b>{m}</b><Check size={17}/></div>)}</div></section>
   <section className="marketing-section" id="passos"><div className="marketing-heading"><span>COMECE NO SEU RITMO</span><h2>Organizar pode ser <em>simples.</em></h2></div><div className="marketing-steps"><article><b>01</b><h3>Crie sua conta</h3><p>Entre no Conta Clara e tenha seu espaço financeiro.</p></article><article><b>02</b><h3>Registre sua rotina</h3><p>Adicione movimentações, metas e planejamentos.</p></article><article><b>03</b><h3>Acompanhe sua evolução</h3><p>Use relatórios para tomar decisões melhores.</p></article></div></section>
-  <section className="marketing-final"><Sparkles size={25}/><span>O PRÓXIMO PASSO COMEÇA AGORA</span><h2>Mais clareza para o seu dinheiro.<br/><em>Mais tranquilidade para você.</em></h2><p>Experimente o Conta Clara e comece a organizar seus planos.</p><button className="marketing-cta" onClick={onEnter}>Começar teste grátis de 7 dias <ArrowRight size={18}/></button><small>Experiência gratuita nesta fase. Assinatura mensal planejada para o futuro.</small></section>
+  <section className="marketing-final"><Sparkles size={25}/><span>O PRÓXIMO PASSO COMEÇA AGORA</span><h2>Mais clareza para o seu dinheiro.<br/><em>Mais tranquilidade para você.</em></h2><p>Experimente o Conta Clara e comece a organizar seus planos.</p><button className="marketing-cta" onClick={onEnter}>Assinar Premium por R$ 29,90/mês <ArrowRight size={18}/></button><small>Acesso completo mediante assinatura Premium ativa.</small></section>
   <footer className="marketing-footer"><b>◈ conta<span>clara</span></b><p>Seu dinheiro mais organizado. Seu futuro mais claro.</p><small>© {new Date().getFullYear()} Conta Clara. Todos os direitos reservados.</small></footer>
  </main>;
 }
@@ -49,6 +49,10 @@ function MarketingLanding({ onEnter }: { onEnter: () => void }) {
 function Dashboard() {
   const [items, setItems] = useState<Tx[]>([]);
   const [session, setSession] = useState<AuthSession | null>(null);
+  const [premiumAccess, setPremiumAccess] = useState(false);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(true);
+  const [subscriptionStatus, setSubscriptionStatus] = useState<string>("missing");
+  const [subscriptionError, setSubscriptionError] = useState("");
   const [showAuth, setShowAuth] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const [cloudError, setCloudError] = useState("");
@@ -162,6 +166,25 @@ function Dashboard() {
   const [backupError, setBackupError] = useState("");
   useEffect(() => { let active = true; restoreSession().then(async current => { if (!active) return; setSession(current); if (current) { try { await processRecurringTransactions(); const [rows, recurringRows] = await Promise.all([getTransactions(), getRecurringTransactions()]); if (active) { setItems(rows.map(fromDatabase)); setRecurringItems(recurringRows.map(fromRecurring)); } } catch (error) { if (active) setCloudError(error instanceof Error ? error.message : "Erro ao carregar transações."); } } if (active) setAuthLoading(false); }).catch(error => { if (active) { setCloudError(error instanceof Error ? error.message : "Erro ao iniciar."); setAuthLoading(false); } }); return () => { active = false; }; }, []);
   useEffect(() => { if (!session) return; setAccountName(String(session.user.user_metadata?.["full_name"] || "")); }, [session?.user.id]);
+  useEffect(() => {
+    if (!session?.user.email) { setSubscriptionLoading(false); return; }
+    let active = true;
+    setSubscriptionLoading(true);
+    getSubscription(session.user.email).then(subscription => {
+      if (!active) return;
+      const periodEnd = subscription?.current_period_end ? new Date(subscription.current_period_end).getTime() : 0;
+      const hasAccess = subscription?.status === "active" || (subscription?.status === "canceled" && periodEnd > Date.now());
+      setPremiumAccess(Boolean(hasAccess));
+      setSubscriptionStatus(subscription?.status ?? "missing");
+      setSubscriptionError("");
+    }).catch(error => {
+      if (active) {
+        setPremiumAccess(false);
+        setSubscriptionError(error instanceof Error ? error.message : "Não foi possível consultar sua assinatura.");
+      }
+    }).finally(() => { if (active) setSubscriptionLoading(false); });
+    return () => { active = false; };
+  }, [session?.user.id, session?.user.email]);
   useEffect(() => {
     if (!session) { setThemeReady(false); return; }
     const savedTheme = window.localStorage.getItem(`conta-clara-theme:${session.user.id}`);
@@ -1030,9 +1053,27 @@ function Dashboard() {
     } finally { setBackupBusy(false); }
   }
   async function deleteTx(id: string) { try { setCloudError(""); await removeTransaction(id); await loadCloudTransactions(); } catch (error) { setCloudError(error instanceof Error ? error.message : "Não foi possível excluir."); } }
+  async function verifyPremiumAccess() {
+    if (!session?.user.email) return;
+    setSubscriptionLoading(true);
+    setSubscriptionError("");
+    try {
+      const subscription = await getSubscription(session.user.email);
+      const periodEnd = subscription?.current_period_end ? new Date(subscription.current_period_end).getTime() : 0;
+      const hasAccess = subscription?.status === "active" || (subscription?.status === "canceled" && periodEnd > Date.now());
+      setPremiumAccess(Boolean(hasAccess));
+      setSubscriptionStatus(subscription?.status ?? "missing");
+      if (!hasAccess) setSubscriptionError("Ainda não encontramos um pagamento aprovado para esta conta. Se você acabou de pagar, aguarde alguns instantes e tente novamente.");
+    } catch (error) {
+      setPremiumAccess(false);
+      setSubscriptionError(error instanceof Error ? error.message : "Não foi possível consultar sua assinatura.");
+    } finally { setSubscriptionLoading(false); }
+  }
   if (authLoading) return <main className="auth-page"><div className="app-loading-shell" role="status" aria-label="Carregando Conta Clara"><div className="loading-brand"><span className="brand-mark"><Wallet size={21}/></span><b>Conta Clara</b></div><p>Preparando seu espaço financeiro...</p><div className="loading-skeleton loading-skeleton-wide"/><div className="loading-skeleton-grid"><i/><i/><i/></div><div className="loading-skeleton loading-skeleton-large"/></div></main>;
   if (!session && !showAuth) return <MarketingLanding onEnter={() => setShowAuth(true)} />;
   if (!session) return <div className="marketing-auth-shell"><button className="marketing-back" onClick={() => setShowAuth(false)}>← Voltar para a página inicial</button><AuthScreen onAuthenticated={() => { void onAuthenticated().catch(error => { setCloudError(error instanceof Error ? error.message : "Não foi possível carregar sua conta."); }); }} /></div>;
+  if (subscriptionLoading) return <main className="auth-page"><div className="app-loading-shell" role="status"><div className="loading-brand"><span className="brand-mark"><Wallet size={21}/></span><b>Conta Clara</b></div><p>Verificando sua assinatura Premium...</p><div className="loading-skeleton loading-skeleton-wide"/></div></main>;
+  if (!premiumAccess) return <main className="auth-page"><div className="app-loading-shell" style={{maxWidth:560,padding:32}}><div className="loading-brand"><span className="brand-mark"><Wallet size={21}/></span><b>Conta Clara Premium</b></div><p style={{marginTop:20}}>Tenha acesso completo ao seu controle financeiro por <strong>R$ 29,90 por mês</strong>.</p><p>Conclua sua assinatura pela HeroSpark. Assim que o pagamento for aprovado, seu acesso será liberado automaticamente.</p><a className="marketing-cta" href="https://pay.herospark.com/conta-clara-controle-financeiro-555136" target="_blank" rel="noreferrer" style={{display:"inline-flex",justifyContent:"center",textDecoration:"none",marginTop:12}}>Assinar Conta Clara Premium <ArrowRight size={18}/></a><button className="marketing-secondary" onClick={() => void verifyPremiumAccess()} style={{marginTop:12}}>Já paguei — verificar acesso</button>{subscriptionError && <p role="status" style={{marginTop:12}}>{subscriptionError}</p>}<button className="marketing-back" onClick={handleLogout} style={{marginTop:16}}>Sair da conta</button></div></main>;
   return <div className="finance-app" data-theme={theme}>
     {mobile && <button className="mobile-scrim" aria-label="Fechar menu" onClick={() => setMobile(false)} />}
     <aside className={`sidebar ${mobile ? "sidebar-open" : ""}`}>
