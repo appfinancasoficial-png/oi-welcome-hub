@@ -51,7 +51,6 @@ function Dashboard() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [premiumAccess, setPremiumAccess] = useState(false);
   const [subscriptionLoading, setSubscriptionLoading] = useState(true);
-  const [subscriptionStatus, setSubscriptionStatus] = useState<string>("missing");
   const [subscriptionError, setSubscriptionError] = useState("");
   const [showAuth, setShowAuth] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
@@ -175,7 +174,6 @@ function Dashboard() {
       const periodEnd = subscription?.current_period_end ? new Date(subscription.current_period_end).getTime() : 0;
       const hasAccess = subscription?.status === "active" || (subscription?.status === "canceled" && periodEnd > Date.now());
       setPremiumAccess(Boolean(hasAccess));
-      setSubscriptionStatus(subscription?.status ?? "missing");
       setSubscriptionError("");
     }).catch(error => {
       if (active) {
@@ -1062,7 +1060,6 @@ function Dashboard() {
       const periodEnd = subscription?.current_period_end ? new Date(subscription.current_period_end).getTime() : 0;
       const hasAccess = subscription?.status === "active" || (subscription?.status === "canceled" && periodEnd > Date.now());
       setPremiumAccess(Boolean(hasAccess));
-      setSubscriptionStatus(subscription?.status ?? "missing");
       if (!hasAccess) setSubscriptionError("Ainda não encontramos um pagamento aprovado para esta conta. Se você acabou de pagar, aguarde alguns instantes e tente novamente.");
     } catch (error) {
       setPremiumAccess(false);
