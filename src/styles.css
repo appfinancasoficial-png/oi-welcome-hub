@@ -171,3 +171,19 @@
 .notification-empty{padding:20px 17px;color:#829087;font-size:11px;text-align:center}
 .notification-footnote{margin:0;padding:11px 17px;background:#f8fbf9;color:#96a29b;font-size:9px;line-height:1.5}
 @media(max-width:650px){.notification-popover{top:62px;right:12px}}
+
+
+/* Impressão dos relatórios: o navegador permite salvar como PDF */
+.report-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.print-report-button{display:inline-flex;align-items:center;gap:7px}
+@media print{
+  @page{size:A4;margin:14mm}
+  body,.finance-app,.main-content{background:#fff!important;color:#172b25!important}
+  .sidebar,.topbar,.mobile-scrim,.notification-popover,.welcome-row,.metrics-grid,.transactions-panel,.settings-panel,.cloud-error,.print-report-button,.period-pill,.page-reports .budget-panel,.page-reports .goals-panel,.page-reports .recurring-panel,.page-reports .settings-panel,.page-reports .transactions-panel{display:none!important}
+  .main-content{width:100%!important;margin:0!important;padding:0!important}
+  .dashboard{width:100%!important;max-width:none!important;padding:0!important;margin:0!important}
+  .page-reports .analytics-grid{display:block!important}
+  .page-reports .chart-panel,.page-reports .category-report-panel{display:block!important;break-inside:avoid;box-shadow:none!important;border:1px solid #dfe7e2!important;margin:0 0 12mm!important}
+  .page-reports .chart-wrap{min-height:250px}
+  .page-reports .category-report-list{break-inside:avoid}
+}
