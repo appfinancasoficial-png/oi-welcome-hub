@@ -19,3 +19,21 @@
   .row-actions button{width:36px;height:36px;border:1px solid #e5eee8;border-radius:9px;background:#f7fbf8;color:#087c59}
   .row-actions button:last-child{background:#fff7f5;border-color:#f0d9d5;color:#a34432}
 }
+
+
+/* Navegação por telas independentes do Conta Clara */
+.side-nav .nav-link{width:100%;border:0;background:transparent;text-align:left;font-family:inherit}
+.page-overview .analytics-grid,.page-overview .transactions-panel,.page-overview .settings-panel{display:none}
+.page-reports .welcome-row,.page-reports .metrics-grid,.page-reports .transactions-panel,.page-reports .settings-panel{display:none}
+.page-reports .analytics-grid{grid-template-columns:minmax(0,1fr)}
+.page-reports .budget-panel{display:none}
+.page-planning .welcome-row,.page-planning .metrics-grid,.page-planning .transactions-panel,.page-planning .settings-panel{display:none}
+.page-planning .analytics-grid{grid-template-columns:minmax(0,1fr)}
+.page-planning .chart-panel{display:none}
+.page-transactions .welcome-row,.page-transactions .metrics-grid,.page-transactions .analytics-grid,.page-transactions .settings-panel{display:none}
+.page-settings .welcome-row,.page-settings .metrics-grid,.page-settings .analytics-grid,.page-settings .transactions-panel{display:none}
+.settings-content{padding:0 21px 22px}
+.settings-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:16px 0;border-top:1px solid #f0f3f1;color:#849188;font-size:11px}
+.settings-row b{color:#34463d;font-size:11px}
+.settings-logout{display:inline-flex;align-items:center;gap:8px;margin-top:13px;padding:10px 14px;border:1px solid #f0d9d5;border-radius:9px;background:#fff7f5;color:#a34432;font-size:11px;font-weight:750}
+@media(max-width:650px){.settings-content{padding-inline:16px}.settings-row{align-items:flex-start;flex-direction:column;gap:5px}}
