@@ -75,6 +75,7 @@ function Dashboard() {
   const [retirementTargetAge, setRetirementTargetAge] = useState("60");
   const [retirementMonthlyIncome, setRetirementMonthlyIncome] = useState("3000");
   const [retirementInssBenefit, setRetirementInssBenefit] = useState("0");
+  const [retirementInflationRate, setRetirementInflationRate] = useState("4");
   const [investmentName, setInvestmentName] = useState("");
   const [investmentInstitution, setInvestmentInstitution] = useState("");
   const [investmentCategory, setInvestmentCategory] = useState("Renda fixa");
@@ -247,13 +248,14 @@ function Dashboard() {
     setFinancialIndependenceLoaded(false);
     try {
       const saved = window.localStorage.getItem(`conta-clara-financial-independence:${session.user.id}`);
-      const parsed = saved ? JSON.parse(saved) as { monthlyExpense?: string; withdrawalRate?: string; currentAge?: string; targetAge?: string; retirementIncome?: string; inssBenefit?: string } : {};
+      const parsed = saved ? JSON.parse(saved) as { monthlyExpense?: string; withdrawalRate?: string; currentAge?: string; targetAge?: string; retirementIncome?: string; inssBenefit?: string; inflationRate?: string } : {};
       setFinancialIndependenceExpense(typeof parsed.monthlyExpense === "string" && Number(parsed.monthlyExpense) > 0 ? parsed.monthlyExpense : "3000");
       setFinancialIndependenceRate(typeof parsed.withdrawalRate === "string" && Number(parsed.withdrawalRate) > 0 ? parsed.withdrawalRate : "4");
       setRetirementCurrentAge(typeof parsed.currentAge === "string" ? parsed.currentAge : "30");
       setRetirementTargetAge(typeof parsed.targetAge === "string" ? parsed.targetAge : "60");
       setRetirementMonthlyIncome(typeof parsed.retirementIncome === "string" && Number(parsed.retirementIncome) > 0 ? parsed.retirementIncome : "3000");
       setRetirementInssBenefit(typeof parsed.inssBenefit === "string" && Number(parsed.inssBenefit) >= 0 ? parsed.inssBenefit : "0");
+      setRetirementInflationRate(typeof parsed.inflationRate === "string" && Number(parsed.inflationRate) >= 0 ? parsed.inflationRate : "4");
     } catch {
       setFinancialIndependenceExpense("3000");
       setFinancialIndependenceRate("4");
@@ -261,12 +263,13 @@ function Dashboard() {
       setRetirementTargetAge("60");
       setRetirementMonthlyIncome("3000");
       setRetirementInssBenefit("0");
+      setRetirementInflationRate("4");
     }
     setFinancialIndependenceLoaded(true);
   }, [session?.user.id]);
   useEffect(() => {
-    if (session && financialIndependenceLoaded) window.localStorage.setItem(`conta-clara-financial-independence:${session.user.id}`, JSON.stringify({ monthlyExpense: financialIndependenceExpense, withdrawalRate: financialIndependenceRate, currentAge: retirementCurrentAge, targetAge: retirementTargetAge, retirementIncome: retirementMonthlyIncome, inssBenefit: retirementInssBenefit }));
-  }, [financialIndependenceExpense, financialIndependenceRate, retirementCurrentAge, retirementTargetAge, retirementMonthlyIncome, retirementInssBenefit, financialIndependenceLoaded, session?.user.id]);
+    if (session && financialIndependenceLoaded) window.localStorage.setItem(`conta-clara-financial-independence:${session.user.id}`, JSON.stringify({ monthlyExpense: financialIndependenceExpense, withdrawalRate: financialIndependenceRate, currentAge: retirementCurrentAge, targetAge: retirementTargetAge, retirementIncome: retirementMonthlyIncome, inssBenefit: retirementInssBenefit, inflationRate: retirementInflationRate }));
+  }, [financialIndependenceExpense, financialIndependenceRate, retirementCurrentAge, retirementTargetAge, retirementMonthlyIncome, retirementInssBenefit, retirementInflationRate, financialIndependenceLoaded, session?.user.id]);
   useEffect(() => {
     if (!session) return;
     setInvestmentIncomesLoaded(false);
@@ -386,8 +389,12 @@ function Dashboard() {
     const inssBenefit = Math.max(0, Number(retirementInssBenefit) || 0);
     const monthlyIncomeGap = Math.max(0, monthlyIncome - inssBenefit);
     const annualWithdrawalRate = Math.max(0, Number(financialIndependenceRate) || 0);
+    const annualInflationRate = Math.max(0, Number(retirementInflationRate) || 0);
     const monthsUntilRetirement = Math.max(0, (targetAge - currentAge) * 12);
-    const requiredCapital = annualWithdrawalRate > 0 ? monthlyIncomeGap * 12 / (annualWithdrawalRate / 100) : 0;
+    const inflationFactor = Math.pow(1 + annualInflationRate / 100, monthsUntilRetirement / 12);
+    const futureMonthlyIncomeGap = monthlyIncomeGap * inflationFactor;
+    const requiredCapitalToday = annualWithdrawalRate > 0 ? monthlyIncomeGap * 12 / (annualWithdrawalRate / 100) : 0;
+    const requiredCapital = requiredCapitalToday * inflationFactor;
     const currentCapital = investments.reduce((sum, item) => sum + item.currentValue, 0);
     const monthlyContribution = Math.max(0, Number(incomeProjectionMonthly) || 0);
     const annualReturn = Math.max(0, Number(incomeProjectionRate) || 0);
@@ -395,6 +402,8 @@ function Dashboard() {
     let projectedCapital = currentCapital;
     for (let month = 0; month < Math.min(monthsUntilRetirement, 1200); month += 1) projectedCapital = projectedCapital * (1 + monthlyRate) + monthlyContribution;
     const projectedMonthlyIncome = projectedCapital * (annualWithdrawalRate / 100) / 12;
+    const projectedCapitalToday = projectedCapital / inflationFactor;
+    const projectedMonthlyIncomeToday = projectedMonthlyIncome / inflationFactor;
     const futureCurrentCapital = currentCapital * Math.pow(1 + monthlyRate, monthsUntilRetirement);
     const remainingTarget = Math.max(0, requiredCapital - futureCurrentCapital);
     const requiredMonthlyContribution = monthsUntilRetirement > 0
@@ -403,20 +412,21 @@ function Dashboard() {
         : remainingTarget / monthsUntilRetirement
       : remainingTarget > 0 ? null : 0;
     const currentMonthlyContribution = Math.max(0, Number(incomeProjectionMonthly) || 0);
-    let earliestRetirementMonths = requiredCapital <= currentCapital ? 0 : null;
+    const targetCapitalAtMonth = (month: number) => requiredCapitalToday * Math.pow(1 + annualInflationRate / 100, month / 12);
+    let earliestRetirementMonths = targetCapitalAtMonth(0) <= currentCapital ? 0 : null;
     let earliestRetirementCapital = currentCapital;
     if (earliestRetirementMonths === null) {
       for (let month = 1; month <= 1200; month += 1) {
         earliestRetirementCapital = earliestRetirementCapital * (1 + monthlyRate) + currentMonthlyContribution;
-        if (earliestRetirementCapital >= requiredCapital) {
+        if (earliestRetirementCapital >= targetCapitalAtMonth(month)) {
           earliestRetirementMonths = month;
           break;
         }
       }
     }
     const earliestRetirementAge = earliestRetirementMonths === null ? null : currentAge + Math.ceil(earliestRetirementMonths / 12);
-    return { currentAge, targetAge, monthlyIncome, inssBenefit, monthlyIncomeGap, monthsUntilRetirement, requiredCapital, currentCapital, projectedCapital, projectedMonthlyIncome, requiredMonthlyContribution, currentMonthlyContribution, contributionDifference: requiredMonthlyContribution === null ? null : Math.max(0, requiredMonthlyContribution - currentMonthlyContribution), earliestRetirementMonths, earliestRetirementCapital, earliestRetirementAge, reached: projectedCapital >= requiredCapital, valid: targetAge > currentAge && monthlyIncome > 0 && annualWithdrawalRate > 0 };
-  }, [retirementCurrentAge, retirementTargetAge, retirementMonthlyIncome, retirementInssBenefit, financialIndependenceRate, investments, incomeProjectionMonthly, incomeProjectionRate]);
+    return { currentAge, targetAge, monthlyIncome, inssBenefit, monthlyIncomeGap, annualInflationRate, inflationFactor, futureMonthlyIncomeGap, monthsUntilRetirement, requiredCapitalToday, requiredCapital, currentCapital, projectedCapital, projectedCapitalToday, projectedMonthlyIncome, projectedMonthlyIncomeToday, requiredMonthlyContribution, currentMonthlyContribution, contributionDifference: requiredMonthlyContribution === null ? null : Math.max(0, requiredMonthlyContribution - currentMonthlyContribution), earliestRetirementMonths, earliestRetirementCapital, earliestRetirementAge, reached: projectedCapital >= requiredCapital, valid: targetAge > currentAge && monthlyIncome > 0 && annualWithdrawalRate > 0 };
+  }, [retirementCurrentAge, retirementTargetAge, retirementMonthlyIncome, retirementInssBenefit, retirementInflationRate, financialIndependenceRate, investments, incomeProjectionMonthly, incomeProjectionRate]);
   const financialIndependenceTimeline = useMemo(() => {
     const target = financialIndependencePlan.requiredCapital;
     const initial = financialIndependencePlan.currentPortfolio;
@@ -1066,16 +1076,19 @@ function Dashboard() {
                     <label>Idade desejada para aposentadoria<input type="number" min="18" max="100" step="1" value={retirementTargetAge} onChange={e=>setRetirementTargetAge(e.target.value)}/></label>
                     <label>Renda mensal desejada na aposentadoria (R$)<input type="number" min="1" step="0.01" value={retirementMonthlyIncome} onChange={e=>setRetirementMonthlyIncome(e.target.value)}/></label>
                     <label>Benefício mensal estimado do INSS (R$)<input type="number" min="0" step="0.01" value={retirementInssBenefit} onChange={e=>setRetirementInssBenefit(e.target.value)} placeholder="Ex.: 1800"/></label>
+                    <label>Inflação anual estimada (%)<input type="number" min="0" max="30" step="0.1" value={retirementInflationRate} onChange={e=>setRetirementInflationRate(e.target.value)} placeholder="Ex.: 4"/></label>
                   </div>
                   {retirementPlan.valid ? <>
                     <div className="retirement-planner-stats">
                       <div><small>Tempo até a aposentadoria</small><b>{Math.floor(retirementPlan.monthsUntilRetirement / 12)} anos</b></div>
                       <div><small>Patrimônio necessário</small><b>{money(retirementPlan.requiredCapital)}</b></div>
                       <div><small>Patrimônio projetado na idade escolhida</small><b>{money(retirementPlan.projectedCapital)}</b></div>
+                      <div><small>Patrimônio projetado em dinheiro de hoje</small><b>{money(retirementPlan.projectedCapitalToday)}</b></div>
+                      <div><small>Renda desejada corrigida pela inflação</small><b>{money(retirementPlan.futureMonthlyIncomeGap)} + INSS</b></div>
                     </div>
                     <div className="passive-income-progress-track" role="progressbar" aria-label="Progresso da meta de aposentadoria" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100, retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100))}><div style={{width:`${Math.min(100, retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100)}%`}}/></div>
                     <p className="passive-income-progress-label">{retirementPlan.reached ? "Projeção alcança o patrimônio estimado necessário." : `Projeção cobre ${(retirementPlan.projectedCapital / retirementPlan.requiredCapital * 100).toFixed(1).replace(".",",")}% do patrimônio necessário.`}</p>
-                    <p className="passive-income-goal-detail">O INSS cobriria <strong>{money(Math.min(retirementPlan.inssBenefit, retirementPlan.monthlyIncome))}</strong> da renda desejada; a carteira precisaria complementar <strong>{money(retirementPlan.monthlyIncomeGap)}</strong> por mês. Renda estimada da carteira: <strong>{money(retirementPlan.projectedMonthlyIncome)}</strong>. {retirementPlan.reached ? "Pelas premissas informadas, a meta seria alcançada." : `A diferença estimada seria de ${money(retirementPlan.gap)}.`}</p>
+                    <p className="passive-income-goal-detail">Em valores de hoje, a renda desejada exige complemento de <strong>{money(retirementPlan.monthlyIncomeGap)}</strong> por mês. Na idade escolhida, esse complemento seria aproximadamente <strong>{money(retirementPlan.futureMonthlyIncomeGap)}</strong> nominais, com inflação estimada de {retirementPlan.annualInflationRate.toLocaleString("pt-BR")}% ao ano. Renda projetada da carteira: <strong>{money(retirementPlan.projectedMonthlyIncome)}</strong> nominais, equivalente a <strong>{money(retirementPlan.projectedMonthlyIncomeToday)}</strong> em dinheiro de hoje. {retirementPlan.reached ? "Pelas premissas informadas, a meta seria alcançada." : `A diferença estimada seria de ${money(retirementPlan.gap)}.`}</p>
                     <div className="retirement-earliest-result">
                       <div className="investment-chart-heading"><h6>Quando você poderá se aposentar?</h6><p>Estimativa baseada no patrimônio atual, nos aportes mensais, na rentabilidade informada e na renda complementar do INSS.</p></div>
                       {retirementPlan.earliestRetirementMonths === null
@@ -1093,7 +1106,7 @@ function Dashboard() {
                       <button type="button" className="retirement-use-contribution" onClick={()=>setIncomeProjectionMonthly(String(Math.ceil((retirementPlan.requiredMonthlyContribution ?? 0) * 100) / 100))} disabled={retirementPlan.requiredMonthlyContribution === null}>Usar aporte necessário na calculadora</button>
                     </div>
                   </> : <p className="passive-income-goal-detail">Informe uma idade de aposentadoria maior que a idade atual, uma renda mensal positiva e uma taxa anual de retirada maior que zero.</p>}
-                  <p className="financial-independence-timeline-note">A projeção usa o patrimônio atual, os aportes mensais e o rendimento anual da calculadora acima. O benefício do INSS é informado manualmente e não é consultado ou validado junto ao governo. A projeção é nominal e não considera inflação, impostos, taxas, outras rendas, regras futuras ou mudanças na rentabilidade. Não é uma garantia de aposentadoria.</p>
+                  <p className="financial-independence-timeline-note">A projeção usa o patrimônio atual, os aportes mensais e o rendimento anual da calculadora acima. O benefício do INSS é informado manualmente e não é consultado ou validado junto ao governo. A projeção considera a inflação anual informada para corrigir a renda desejada e também apresenta valores equivalentes em dinheiro de hoje. Retorno e inflação são hipóteses constantes, não previsões. O cálculo não considera impostos, taxas, mudanças nas regras do INSS ou volatilidade e não garante resultados.</p>
                 </div>
                 <p className="investment-simulator-note">Cálculo simplificado: despesas mensais × 12 ÷ taxa anual de retirada. A taxa de 4% é apenas uma referência ilustrativa, não uma regra segura ou garantia. O modelo não considera impostos, custos, inflação, longevidade, volatilidade, variação dos gastos ou mudanças na carteira. Ajuste as despesas para o padrão de vida que deseja financiar.</p>
               </div>
