@@ -23,7 +23,7 @@
 
 /* Navegação por telas independentes do Conta Clara */
 .side-nav .nav-link{width:100%;border:0;background:transparent;text-align:left;font-family:inherit}
-.page-overview .analytics-grid,.page-overview .transactions-panel,.page-overview .settings-panel{display:none}
+.page-overview .settings-panel{display:none}
 .page-reports .welcome-row,.page-reports .metrics-grid,.page-reports .transactions-panel,.page-reports .settings-panel{display:none}
 .page-reports .analytics-grid{grid-template-columns:minmax(0,1fr)}
 .page-reports .budget-panel{display:none}
