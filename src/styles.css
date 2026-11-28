@@ -618,3 +618,16 @@
   .retirement-print-report footer{margin-top:20px;padding-top:10px;border-top:1px solid #dce5df;color:#52635a;font-size:9px}
   .retirement-print-report footer p{margin:5px 0}
 }
+
+/* Acompanhamento anual do planejamento de aposentadoria */
+.retirement-annual-tracker{margin:20px 0;padding:16px;border:1px solid var(--border-color,#e4ebe7);border-radius:14px;background:var(--card-bg,#fff)}
+.retirement-annual-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 20px}
+.retirement-annual-summary>div{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:10px;background:var(--surface,#f8faf9);min-width:0}
+.retirement-annual-summary small{font-size:11px;color:var(--muted,#64748b)}
+.retirement-annual-summary strong{font-size:17px;overflow-wrap:anywhere}
+.retirement-annual-subtitle{margin:18px 0 9px;font-size:12px;color:var(--text,#34463d)}
+.retirement-annual-table-wrap{width:100%;overflow-x:auto;margin-bottom:14px}
+.retirement-annual-table{width:100%;border-collapse:collapse;font-size:11px;white-space:nowrap}
+.retirement-annual-table th,.retirement-annual-table td{padding:9px 10px;border-bottom:1px solid var(--border-color,#e4ebe7);text-align:left}
+.retirement-annual-table th{font-weight:700;color:var(--muted,#64748b);background:var(--surface,#f8faf9)}
+@media(max-width:650px){.retirement-annual-summary{grid-template-columns:1fr}.retirement-annual-tracker{padding:11px}}
