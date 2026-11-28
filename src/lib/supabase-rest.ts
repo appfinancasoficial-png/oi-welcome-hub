@@ -138,7 +138,9 @@ async function authorizedFetch(path: string, init: RequestInit = {}) {
     throw new Error(payload.message || payload.details || "Não foi possível salvar os dados. Tente novamente.");
   }
   if (response.status === 204) return null;
-  return response.json();
+  const responseText = await response.text();
+  if (!responseText.trim()) return null;
+  try { return JSON.parse(responseText); } catch { throw new Error("O servidor retornou uma resposta inválida. Tente novamente."); }
 }
 
 export async function getTransactions(): Promise<DatabaseTransaction[]> {
