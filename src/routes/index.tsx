@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { AuthScreen } from "@/components/AuthScreen";
 import { getTransactions, insertTransaction, removeTransaction, restoreSession, signOut, updateAccount, updateTransaction, getGoals, insertGoals, insertGoal, updateGoal, removeGoal, getRecurringTransactions, insertRecurringTransaction, updateRecurringTransaction, removeRecurringTransaction, processRecurringTransactions, getCategoryBudgets, upsertCategoryBudget, removeCategoryBudget, getUserFinancialData, saveUserFinancialData, type AuthSession, type DatabaseTransaction, type DatabaseGoal, type DatabaseRecurringTransaction, type DatabaseCategoryBudget } from "@/lib/supabase-rest";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ArrowDownLeft, ArrowUpRight, ArrowRight, Bell, CalendarDays, ChartNoAxesCombined, Check, ChevronDown, CreditCard, Filter, Home, LogOut, Menu, Pencil, Plus, Printer, Search, Settings, ShieldCheck, Sparkles, Target, TrendingUp, Wallet, X } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ArrowRight, Bell, CalendarDays, ChartNoAxesCombined, Check, ChevronDown, CreditCard, Filter, Home, LogOut, Menu, Pencil, Plus, Printer, Search, Settings, ShieldCheck, Sparkles, Target, Trash2, TrendingUp, Wallet, X } from "lucide-react";
 
 export const Route = createFileRoute("/")({ component: Dashboard });
 type Kind = "entrada" | "saída";
@@ -188,25 +188,25 @@ function Dashboard() {
         const value = data[name];
         if (typeof value === "string") window.localStorage.setItem(key, value);
       });
-      if (typeof data.budget === "string") { const value = Number(data.budget); if (Number.isFinite(value) && value > 0) setBudget(value); }
-      if (typeof data.debts === "string") setDebts(parse(data.debts, []) as Debt[]);
-      if (typeof data.assets === "string") setAssets(parse(data.assets, []) as Asset[]);
-      if (typeof data.investments === "string") setInvestments(parse(data.investments, []) as Investment[]);
-      if (typeof data.passiveIncomeGoal === "string") setPassiveIncomeGoal(data.passiveIncomeGoal);
-      if (typeof data.financialIndependence === "string") {
-        const value = parse(data.financialIndependence, {}) as Record<string, unknown>;
-        setFinancialIndependenceExpense(typeof value.monthlyExpense === "string" ? value.monthlyExpense : "3000");
-        setFinancialIndependenceRate(typeof value.withdrawalRate === "string" ? value.withdrawalRate : "4");
-        setRetirementCurrentAge(typeof value.currentAge === "string" ? value.currentAge : "30");
-        setRetirementTargetAge(typeof value.targetAge === "string" ? value.targetAge : "60");
-        setRetirementMonthlyIncome(typeof value.retirementIncome === "string" ? value.retirementIncome : "3000");
-        setRetirementInssBenefit(typeof value.inssBenefit === "string" ? value.inssBenefit : "0");
-        setRetirementInflationRate(typeof value.inflationRate === "string" ? value.inflationRate : "4");
+      if (typeof data["budget"] === "string") { const value = Number(data["budget"]); if (Number.isFinite(value) && value > 0) setBudget(value); }
+      if (typeof data["debts"] === "string") setDebts(parse(data["debts"], []) as Debt[]);
+      if (typeof data["assets"] === "string") setAssets(parse(data["assets"], []) as Asset[]);
+      if (typeof data["investments"] === "string") setInvestments(parse(data["investments"], []) as Investment[]);
+      if (typeof data["passiveIncomeGoal"] === "string") setPassiveIncomeGoal(data["passiveIncomeGoal"]);
+      if (typeof data["financialIndependence"] === "string") {
+        const value = parse(data["financialIndependence"], {}) as Record<string, unknown>;
+        setFinancialIndependenceExpense(typeof value["monthlyExpense"] === "string" ? value["monthlyExpense"] : "3000");
+        setFinancialIndependenceRate(typeof value["withdrawalRate"] === "string" ? value["withdrawalRate"] : "4");
+        setRetirementCurrentAge(typeof value["currentAge"] === "string" ? value["currentAge"] : "30");
+        setRetirementTargetAge(typeof value["targetAge"] === "string" ? value["targetAge"] : "60");
+        setRetirementMonthlyIncome(typeof value["retirementIncome"] === "string" ? value["retirementIncome"] : "3000");
+        setRetirementInssBenefit(typeof value["inssBenefit"] === "string" ? value["inssBenefit"] : "0");
+        setRetirementInflationRate(typeof value["inflationRate"] === "string" ? value["inflationRate"] : "4");
       }
-      if (typeof data.retirementProgress === "string") setRetirementProgressSnapshots(parse(data.retirementProgress, []) as { year: number; age: number; portfolio: number; recordedAt: string }[]);
-      if (typeof data.investmentIncomes === "string") setInvestmentIncomes(parse(data.investmentIncomes, []) as InvestmentIncome[]);
-      if (typeof data.investmentHistory === "string") setInvestmentSnapshots(parse(data.investmentHistory, []) as InvestmentSnapshot[]);
-      if (typeof data.netWorth === "string") setNetWorthSnapshots(parse(data.netWorth, []) as NetWorthSnapshot[]);
+      if (typeof data["retirementProgress"] === "string") setRetirementProgressSnapshots(parse(data["retirementProgress"], []) as { year: number; age: number; portfolio: number; recordedAt: string }[]);
+      if (typeof data["investmentIncomes"] === "string") setInvestmentIncomes(parse(data["investmentIncomes"], []) as InvestmentIncome[]);
+      if (typeof data["investmentHistory"] === "string") setInvestmentSnapshots(parse(data["investmentHistory"], []) as InvestmentSnapshot[]);
+      if (typeof data["netWorth"] === "string") setNetWorthSnapshots(parse(data["netWorth"], []) as NetWorthSnapshot[]);
       setBudgetLoaded(true); setDebtsLoaded(true); setAssetsLoaded(true); setInvestmentsLoaded(true);
       setPassiveIncomeGoalLoaded(true); setFinancialIndependenceLoaded(true); setRetirementProgressLoaded(true);
       setInvestmentIncomesLoaded(true); setInvestmentSnapshotsLoaded(true); setNetWorthSnapshotsLoaded(true);
@@ -956,8 +956,7 @@ function Dashboard() {
   function openNew(k: Kind = "saída") { setEditing(null); setKind(k); setDescription(""); setAmount(""); setCategory(k === "entrada" ? "Renda" : "Alimentação"); setDate(localDateInput()); setModal(true); }
   function edit(x: Tx) { setEditing(x); setKind(x.kind); setDescription(x.description); setAmount(String(x.amount)); setCategory(x.category); setDate(x.date); setModal(true); }
   async function save(e: FormEvent) { e.preventDefault(); const n = Number(amount.replace(",", ".")); if (!description.trim() || !Number.isFinite(n) || n <= 0) return; const tx: Tx = { id: editing?.id ?? "", description: description.trim(), category, date, amount: n, kind }; try { setCloudError(""); await saveTransaction(tx); setModal(false); } catch (error) { setCloudError(error instanceof Error ? error.message : "Não foi possível salvar."); } }
-  function exportCsv() { const csv = ["Descrição,Categoria,Data,Tipo,Valor", ...visible.map(x => [x.description,x.category,x.date,x.kind,x.amount].map(v => '"' + String(v).replaceAll('"','""') + '"').join(","))].join("
-"); const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], {type:"text/csv;charset=utf-8;"})); const a = document.createElement("a"); a.href=url; a.download="transacoes-conta-clara.csv"; a.click(); URL.revokeObjectURL(url); }
+  function exportCsv() { const csv = ["Descrição,Categoria,Data,Tipo,Valor", ...visible.map(x => [x.description,x.category,x.date,x.kind,x.amount].map(v => '"' + String(v).replaceAll('"','""') + '"').join(","))].join("\n"); const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], {type:"text/csv;charset=utf-8;"})); const a = document.createElement("a"); a.href=url; a.download="transacoes-conta-clara.csv"; a.click(); URL.revokeObjectURL(url); }
   function printReport() { setNotificationsOpen(false); window.setTimeout(() => window.print(), 100); }
   function exportBackup() {
     const backup = { app: "Conta Clara", version: 1, exportedAt: new Date().toISOString(), data: { transactions: items, goals, recurringTransactions: recurringItems, budget } };
