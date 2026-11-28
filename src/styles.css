@@ -223,3 +223,12 @@
 .category-budget-status.danger{color:#a83f38}
 .category-budget-edit{display:block;margin-top:12px;padding:7px 10px;border:1px solid #e7eee9;border-radius:8px;background:#f8fbf9;color:#087c59;font-size:10px;font-weight:750}
 @media(max-width:650px){.category-budgets-content{padding-inline:15px}.category-budget-form-grid,.category-budget-list{grid-template-columns:1fr}.category-budget-amounts{align-items:flex-start;flex-direction:column;gap:5px}}
+
+/* Histórico mensal dos orçamentos por categoria */
+.budget-history-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 0;border-bottom:1px solid #f0f3f1;color:#64746b;font-size:11px;font-weight:750}
+.budget-history-toolbar input{height:38px;padding:0 10px;border:1px solid #e7ede9;border-radius:8px;background:#fff;color:#34463d;font:inherit}
+.budget-history-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 0 2px}
+.budget-history-summary>div{display:grid;gap:6px;padding:12px;border:1px solid #eaf0ec;border-radius:10px;background:#f8fbf9}
+.budget-history-summary small{color:#89968f;font-size:9px}
+.budget-history-summary b{color:#263a30;font-size:13px}
+@media(max-width:650px){.budget-history-toolbar{align-items:flex-start;flex-direction:column}.budget-history-toolbar input{width:100%}.budget-history-summary{grid-template-columns:1fr}.budget-history-summary>div{display:flex;align-items:center;justify-content:space-between}}
