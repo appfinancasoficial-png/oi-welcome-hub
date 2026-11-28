@@ -97,3 +97,29 @@
 .settings-security p{margin:6px 0 0;color:#7e8c84;font-size:10px;line-height:1.6}
 .settings-delete{border-color:#f0e5d9;background:#fffbf6}
 @media(max-width:650px){.settings-form{padding:16px 0}.settings-form label{max-width:none}.settings-security{padding:12px}}
+
+/* Metas financeiras */
+.goals-panel{display:none;margin-top:17px;overflow:hidden}
+.page-planning .goals-panel{display:block}
+.goals-content{padding:0 21px 22px}
+.goal-form{padding:17px 0 20px;border-top:1px solid #f0f3f1}
+.goal-form h4{margin:0 0 13px;color:#263a30;font-size:12px}
+.goal-form label,.goal-saved-label{display:block;margin:0 0 12px;color:#64746b;font-size:10px;font-weight:700}
+.goal-form input,.goal-saved-label input{display:block;width:100%;height:39px;margin-top:6px;padding:0 10px;border:1px solid #e7ede9;border-radius:8px;background:#fff;color:#34463d;font-size:11px}
+.goal-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.goal-list{display:grid;gap:12px}
+.goal-card{padding:15px;border:1px solid #eaf0ec;border-radius:12px;background:#fff}
+.goal-card-heading,.goal-amounts{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.goal-card-heading b{display:block;color:#263a30;font-size:12px}
+.goal-card-heading small{display:block;margin-top:4px;color:#9aa69f;font-size:9px}
+.goal-delete{display:grid;width:32px;height:32px;place-items:center;border:1px solid #f0d9d5;border-radius:8px;background:#fff7f5;color:#a34432}
+.goal-amounts{margin-top:14px;color:#8b9991;font-size:10px}
+.goal-amounts strong{color:#07875f;font-size:14px}
+.goal-amounts b{color:#34463d}
+.goal-progress{height:8px;margin:9px 0 12px}
+.goal-progress div{background:#07875f}
+.goal-saved-label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0}
+.goal-saved-label input{width:135px;margin:0}
+.goal-complete{margin:10px 0 0;color:#07875f;font-size:10px;font-weight:750}
+.goals-storage-note{margin:15px 0 0;color:#9aa69f;font-size:9px;line-height:1.5}
+@media(max-width:650px){.goals-content{padding-inline:15px}.goal-form-grid{grid-template-columns:1fr}.goal-amounts{flex-wrap:wrap}.goal-saved-label{align-items:flex-start;flex-direction:column}.goal-saved-label input{width:100%}}
