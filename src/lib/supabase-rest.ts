@@ -6,7 +6,7 @@ export type AuthSession = {
   access_token: string;
   refresh_token: string;
   expires_at?: number;
-  user: { id: string; email?: string; user_metadata?: Record<string, unknown> };
+  user: { id: string; email?: string; user_metadata?: Record<string, unknown>; app_metadata?: Record<string, unknown> };
 };
 
 export type DatabaseTransaction = {
@@ -110,6 +110,17 @@ export async function restoreSession(): Promise<AuthSession | null> {
   if (stored.expires_at && stored.expires_at < Math.floor(Date.now() / 1000) + 60) {
     try { return await refreshSession(stored); } catch { saveSession(null); return null; }
   }
+  // Recarrega os metadados atuais do usuário, inclusive permissões administrativas.
+  try {
+    const { url, key } = config();
+    const response = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${stored.access_token}` } });
+    const user = await response.json().catch(() => null);
+    if (response.ok && user?.id === stored.user.id) {
+      const updated = { ...stored, user };
+      saveSession(updated);
+      return updated;
+    }
+  } catch { /* mantém a sessão local se a consulta falhar */ }
   return stored;
 }
 
