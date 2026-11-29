@@ -47,7 +47,7 @@ function AdminPage() {
     restoreSession().then(async current => {
       if (!active) return;
       setSession(current);
-      if (current && (current.user.app_metadata?.role === "admin" || current.user.app_metadata?.is_admin === true)) {
+      if (current && current.user.id === "a958a658-2b7b-48d5-b6a3-ce76d8cf79dd" && current.user.email?.toLowerCase() === "appfinancasoficial@gmail.com" && (current.user.app_metadata?.role === "admin" || current.user.app_metadata?.is_admin === true)) {
         await loadStats(current);
       }
       if (active) setLoading(false);
@@ -55,7 +55,7 @@ function AdminPage() {
     return () => { active = false; };
   }, []);
 
-  const isAdmin = session?.user.app_metadata?.role === "admin" || session?.user.app_metadata?.is_admin === true;
+  const isAdmin = session?.user.id === "a958a658-2b7b-48d5-b6a3-ce76d8cf79dd" && session?.user.email?.toLowerCase() === "appfinancasoficial@gmail.com" && (session?.user.app_metadata?.role === "admin" || session?.user.app_metadata?.is_admin === true);
   const cardStyle = { background: "var(--panel, #fff)", border: "1px solid var(--border, #e5e7eb)", borderRadius: 18, padding: 20, minWidth: 0 } as const;
   const labelStyle = { color: "var(--muted, #64748b)", fontSize: 13, margin: 0 } as const;
   const valueStyle = { display: "block", fontSize: 30, fontWeight: 800, marginTop: 8, color: "var(--foreground, #10251f)" } as const;
